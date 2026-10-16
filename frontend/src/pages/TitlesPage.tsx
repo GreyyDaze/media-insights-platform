@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { FilterSidebar } from "@/components/FilterSidebar";
+import { FilterBar } from "@/components/FilterBar";
 import { LazySection } from "@/components/LazySection";
 import { PageHeader } from "@/components/PageHeader";
 import { TitlesPanel } from "@/components/panels";
@@ -19,7 +19,7 @@ export function TitlesPage({ filters, onChange }: TitlesPageProps): ReactNode {
         title="Top-rated titles"
         subtitle="The highest-rated title in each genre, sortable and paginated"
       />
-      <FilterSidebar filters={filters} onChange={onChange} />
+      <FilterBar filters={filters} onChange={onChange} />
       <LazySection minHeight={480}>
         <TitlesPanel filters={filters} />
       </LazySection>

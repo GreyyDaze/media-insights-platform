@@ -6,7 +6,9 @@ export type IconName =
   | "composition"
   | "titles"
   | "ask"
-  | "menu";
+  | "menu"
+  | "chevron"
+  | "check";
 
 const PATHS: Record<IconName, ReactNode> = {
   overview: (
@@ -52,6 +54,8 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M3 18h18" />
     </>
   ),
+  chevron: <polyline points="6 9 12 15 18 9" />,
+  check: <polyline points="20 6 9 17 4 12" />,
 };
 
 export function Icon({ name }: { name: IconName }): ReactNode {

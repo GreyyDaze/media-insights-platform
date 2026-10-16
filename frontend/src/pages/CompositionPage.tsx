@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { FilterSidebar } from "@/components/FilterSidebar";
+import { FilterBar } from "@/components/FilterBar";
 import { LazySection } from "@/components/LazySection";
 import { PageHeader } from "@/components/PageHeader";
 import { BudgetPanel, MarketSharePanel, SeasonalPanel } from "@/components/panels";
@@ -19,7 +19,7 @@ export function CompositionPage({ filters, onChange }: CompositionPageProps): Re
         title="Market share & seasonality"
         subtitle="How the catalogue is distributed across genres, budgets and release months"
       />
-      <FilterSidebar filters={filters} onChange={onChange} />
+      <FilterBar filters={filters} onChange={onChange} />
       <div className="grid grid--two">
         <LazySection>
           <MarketSharePanel filters={filters} />

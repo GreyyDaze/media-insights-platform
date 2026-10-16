@@ -114,6 +114,7 @@ describe("App", () => {
   it("passes filter changes down to the filter-aware charts", async () => {
     renderAt("/");
 
+    await userEvent.click(screen.getByRole("button", { name: /all genres/i }));
     await userEvent.click(screen.getByLabelText("Drama"));
 
     expect(hooks.useGenreRoi).toHaveBeenLastCalledWith(

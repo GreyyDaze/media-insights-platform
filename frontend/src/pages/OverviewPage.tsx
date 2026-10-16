@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { useOverview } from "@/api/hooks";
-import { FilterSidebar } from "@/components/FilterSidebar";
+import { FilterBar } from "@/components/FilterBar";
 import { KPIRow } from "@/components/KPIRow";
 import { LazySection } from "@/components/LazySection";
 import { PageHeader } from "@/components/PageHeader";
@@ -24,7 +24,7 @@ export function OverviewPage({ filters, onChange }: OverviewPageProps): ReactNod
         title="Media Insights Platform"
         subtitle="Headline figures and genre return trends across the catalogue"
       />
-      <FilterSidebar filters={filters} onChange={onChange} />
+      <FilterBar filters={filters} onChange={onChange} />
       <KPIRow
         overview={overview.data}
         isLoading={overview.isLoading}
