@@ -1,3 +1,5 @@
+name: media-insights-platform
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -28,7 +30,9 @@ services:
       retries: 10
 
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: insights-api
     environment:
       DATABASE_URL: postgresql+psycopg2://insights:insights@postgres:5432/insights

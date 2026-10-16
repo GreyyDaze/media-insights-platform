@@ -1,7 +1,7 @@
-# Build Plan: Entertainment Insights Dashboard MVP
+# Build Plan: Media Insights Platform MVP
 
 > Source of truth: [prd.md](./prd.md)
-> 6 phases. Sequential. Each phase ends in something runnable or verifiable.
+> 7 phases. Sequential. Each phase ends in something runnable or verifiable.
 
 ---
 
@@ -85,12 +85,59 @@
 
 ---
 
-## Phase 6 — Production Readiness & Deliverables
+## Phase 6 — Real Data & Incremental Ingestion
+
+**Goal:** Replace synthetic demo data with real TMDB data and add an incremental,
+scheduled refresh — so the repo reads like a real data product, not a school
+project. **Not real-time:** strategic content decisions are driven by historical
+trends (ROI by genre, seasonality, 5-year box office) and refreshed on a
+monthly/quarterly cadence. Streaming/live data solves a different problem and is
+out of scope.
+
+**Recommendation:** Seed once from the Kaggle bulk dump now (speed), then add the
+TMDB API sync before sharing the link (credibility). Schedule with a GitHub
+Actions `schedule` workflow — not Celery Beat; Celery only earns its keep at
+high-frequency/parallel ingestion, and a monthly cron in CI is free and doubles
+as CI/CD evidence.
+
+Order of work:
+
+1. **Reconcile the numbers first.** Decide the canonical dataset sizes and fix the
+   claims in `prd.md` (§2 goal, §"2M+ records") and README. Use truthful counts
+   (e.g. *~45k titles / ~26M ratings*, or *millions of rows across titles,
+   credits and ratings*) — never imply 2M *films*.
+2. **Kaggle bulk seed.** Wire the existing `kaggle` source (`.env.example`) with
+   credentials and load the full TMDB set (rounakbanik "The Movies Dataset":
+   ~45k movies + credits + 26M ratings) into PostgreSQL + BigQuery. Verify row
+   counts per table in both stores.
+3. **Config + terms.** Add `TMDB_API_KEY` to `Settings`/`.env.example`; add TMDB
+   attribution to the README (their terms require it).
+4. **`insights_etl sync` command.** Incremental, idempotent API pull: cursor on
+   `updated_at`, upsert by `title_id` (no duplicates on re-run), map to
+   `titles`/`genres`/`credits`; handle TMDB's `budget`/`revenue` = `0` as unknown
+   (not zero) so ROI stays correct.
+5. **Scheduled refresh.** `.github/workflows/refresh.yml` → `on: schedule`
+   (monthly) → run `sync` then rebuild/refresh the 8 materialized views against
+   the target store.
+6. **Tests.** Unit-test the API→model mapper and idempotency (re-run = no dupes)
+   with a mocked TMDB response; keep the suite green offline.
+7. **Docs.** Update `docs/data-model.md` (provenance + real row counts) and the
+   README data section: *"seeded from the TMDB dataset, refreshed monthly via a
+   scheduled incremental sync."*
+
+**Deliverable:** `make load-data` seeds real TMDB data into both stores;
+`insights_etl sync` + the scheduled workflow keep it fresh; docs are truthful.
+**Exit criteria:** Real row counts present in Postgres and BigQuery; `sync` rerun
+produces zero duplicates; scheduled workflow runs green.
+
+---
+
+## Phase 7 — Production Readiness & Deliverables
 
 **Goal:** Ship the repo the way a hiring manager expects to receive it.
 
-- `Dockerfile` for backend + frontend; finalize `docker-compose.yml` (API + PostgreSQL + Redis + frontend)
-- GitHub Actions CI: lint → test (pytest + Vitest) → build; green pipeline
+- Per-service deploy config: `backend/Dockerfile` (API → Cloud Run), `frontend/vercel.json` (SPA → Vercel); `docker-compose.yml` stays local-dev only
+- GitHub Actions pipelines: `ci.yml` (lint → test → build) plus path-filtered `api.yml`, `web.yml`, `etl.yml`; green pipeline
 - README: architecture diagram (PRD §2), 3 best SQL examples, "How the AI feature is guarded", and the **AI audit section** (accepted / rejected / review protocol) per PRD §8
 - `docs/` cleanup: data model, SQL notes, architecture
 - Run the PRD §10 Definition of Done checklist end-to-end
