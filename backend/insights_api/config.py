@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Annotated
 
 from insights_etl.config import LogFormat
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class ApiSettings(BaseSettings):
@@ -22,7 +23,9 @@ class ApiSettings(BaseSettings):
     # --- Server -------------------------------------------------------------
     api_host: str = "0.0.0.0"
     api_port: int = 8000
-    api_cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    api_cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:5173"]
+    )
 
     # --- Data stores --------------------------------------------------------
     database_url: str = "postgresql+psycopg2://insights:insights@localhost:5432/insights"

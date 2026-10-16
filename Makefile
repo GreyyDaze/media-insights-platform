@@ -2,11 +2,13 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: help setup db-up db-down load-data load-data-synthetic mv refresh explain api frontend frontend-test frontend-build test lint clean
+.PHONY: help setup deps-gcp deps-kaggle db-up db-down load-data load-data-synthetic mv refresh explain api frontend frontend-test frontend-build test lint clean
 
 help:
 	@echo "Targets:"
 	@echo "  setup                 Create venv and install deps (editable + dev)"
+	@echo "  deps-gcp              Install the optional BigQuery extra (google-cloud-bigquery)"
+	@echo "  deps-kaggle           Install the optional Kaggle extra (kaggle)"
 	@echo "  db-up                 Start Postgres via docker compose"
 	@echo "  db-down               Stop Postgres"
 	@echo "  load-data             Run ETL using ETL_SOURCE from .env"
@@ -25,7 +27,13 @@ help:
 setup:
 	$(PY) -m venv $(VENV)
 	$(BIN)/python -m pip install --upgrade pip
-	$(BIN)/python -m pip install -e ".[dev,api]"
+	$(BIN)/python -m pip install -e ".[dev]"
+
+deps-gcp:
+	$(BIN)/python -m pip install -e ".[gcp]"
+
+deps-kaggle:
+	$(BIN)/python -m pip install -e ".[kaggle]"
 
 db-up:
 	docker compose up -d postgres

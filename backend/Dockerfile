@@ -12,7 +12,7 @@ COPY pipeline ./pipeline
 COPY backend ./backend
 COPY sql ./sql
 
-RUN pip install --upgrade pip && pip install -e ".[api]"
+RUN pip install --upgrade pip && pip install -e "."
 
 EXPOSE 8000
 
