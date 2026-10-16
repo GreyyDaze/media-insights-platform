@@ -1,8 +1,8 @@
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 
 import type { Filters } from "@/state/filters";
-import { apiGet, type QueryParams } from "./client";
-import type { DataSet, Overview } from "./types";
+import { apiGet, apiPost, type QueryParams } from "./client";
+import type { AskResponse, DataSet, Overview } from "./types";
 
 interface QueryOptions {
   /** Gate fetching (e.g. until a lazy section scrolls into view). */
@@ -100,5 +100,12 @@ export function useTopTitles(
     queryFn: () => apiGet<DataSet>("/api/top-items/titles", params),
     staleTime: STALE_TIME,
     enabled: options.enabled ?? true,
+  });
+}
+
+/** Natural-language question -> SQL -> result. Not cached; no automatic retries. */
+export function useAsk(): UseMutationResult<AskResponse, Error, string> {
+  return useMutation({
+    mutationFn: (question: string) => apiPost<AskResponse>("/api/ask", { question }),
   });
 }

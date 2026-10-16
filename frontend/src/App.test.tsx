@@ -12,6 +12,7 @@ const hooks = vi.hoisted(() => ({
   useSeasonal: vi.fn(),
   useBudgetCohorts: vi.fn(),
   useTopTitles: vi.fn(),
+  useAsk: vi.fn(),
 }));
 
 vi.mock("@/api/hooks", () => hooks);
@@ -63,6 +64,13 @@ describe("App", () => {
         ),
       ),
     );
+    hooks.useAsk.mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+      error: null,
+      data: undefined,
+      reset: vi.fn(),
+    });
   });
 
   it("renders the KPIs and every dashboard panel", () => {

@@ -4,11 +4,10 @@ Read-only analytical dashboard over public entertainment data, with
 AI-assisted natural-language querying. See [prd.md](./prd.md) for the full
 product spec and [build-plan.md](./build-plan.md) for the phased plan.
 
-> **Status:** Phases 1–4 complete — data foundation, analytical SQL layer
-> (8 materialized views), the read-only FastAPI service with Redis caching and
-> a guard-railed natural-language → SQL assistant, and the React + TypeScript
-> dashboard (filters, KPIs, charts, virtualized table). The AI ask panel lands
-> in a later phase.
+> **Status:** Phases 1–5 complete — data foundation, analytical SQL layer
+> (8 materialized views), the read-only FastAPI service with Redis caching,
+> the React + TypeScript dashboard (filters, KPIs, charts, virtualized table),
+> and the AI "Ask" panel (NL → validated SQL → chart + summary + confidence).
 
 ## Repository layout
 
@@ -125,6 +124,22 @@ Note: `/api/overview`, the seasonality and budget-cohort views are global
 aggregates, so their payload does not change with the genre/year filters (they
 refetch for consistency); genre ROI, market share and the titles table are fully
 cross-filtered.
+
+### AI "Ask" panel
+
+Type a plain-English question and the panel shows the generated **SQL** (read-only,
+syntax-highlighted), a **chart chosen from the result shape** (line for temporal
+x-axes, bar for categories, table otherwise), a **grounded summary**, and a
+**confidence badge** (high / medium / low). Blocked queries render a rejection
+state with the validator's reason and execute nothing. A governance notice
+states the guardrails: SELECT-only, allow-listed tables/columns, enforced row
+limit, and a read-only transaction.
+
+```bash
+curl -X POST localhost:8000/api/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"which genres have the best roi"}'
+```
 
 ## Configuration
 

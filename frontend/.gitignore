@@ -3,6 +3,7 @@ dist
 dist-ssr
 coverage
 *.local
+*.tsbuildinfo
 .env
 .env.*
 !.env.example

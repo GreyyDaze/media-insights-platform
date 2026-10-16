@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import { useOverview } from "@/api/hooks";
+import { AskAIPanel } from "@/components/ask/AskAIPanel";
 import { FilterSidebar } from "@/components/FilterSidebar";
 import { KPIRow } from "@/components/KPIRow";
 import { LazySection } from "@/components/LazySection";
@@ -56,6 +57,8 @@ export function App(): ReactNode {
               <TitlesPanel filters={filters} />
             </LazySection>
           </div>
+
+          <AskAIPanel />
         </main>
       </div>
     </div>

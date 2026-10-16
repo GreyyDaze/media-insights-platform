@@ -21,9 +21,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          react: ["react", "react-dom"],
           charts: ["recharts"],
-          query: ["@tanstack/react-query", "@tanstack/react-virtual"],
         },
       },
     },

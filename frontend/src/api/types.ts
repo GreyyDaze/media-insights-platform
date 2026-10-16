@@ -26,3 +26,19 @@ export interface HealthResponse {
   database: boolean;
   cache: string;
 }
+
+export type Confidence = "high" | "medium" | "low";
+
+/** Response from `POST /api/ask`. */
+export interface AskResponse {
+  question: string;
+  sql: string | null;
+  columns: string[];
+  rows: RowValue[][];
+  row_count: number;
+  summary: string;
+  confidence: Confidence | string;
+  warnings: string[];
+  rejected: boolean;
+  reason: string | null;
+}
