@@ -1,0 +1,42 @@
+"""Natural-language question endpoint."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import Engine
+
+from ..config import ApiSettings
+from ..deps import get_engine, get_generator, get_settings, get_summarizer
+from ..schemas import AskRequest, AskResponse
+from ..services.nl2sql import SqlGenerator, Summarizer, answer_question
+
+router = APIRouter(tags=["ask"])
+
+
+@router.post("/ask", response_model=AskResponse)
+def ask(
+    payload: AskRequest,
+    engine: Engine = Depends(get_engine),
+    settings: ApiSettings = Depends(get_settings),
+    generator: SqlGenerator = Depends(get_generator),
+    summarizer: Summarizer = Depends(get_summarizer),
+) -> AskResponse:
+    result = answer_question(
+        payload.question,
+        settings=settings,
+        engine=engine,
+        generator=generator,
+        summarizer=summarizer,
+    )
+    return AskResponse(
+        question=result.question,
+        sql=result.sql,
+        columns=result.columns,
+        rows=result.rows,
+        row_count=result.row_count,
+        summary=result.summary,
+        confidence=result.confidence,
+        warnings=result.warnings,
+        rejected=result.rejected,
+        reason=result.reason,
+    )

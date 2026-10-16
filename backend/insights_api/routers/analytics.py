@@ -1,0 +1,132 @@
+"""Analytical endpoints backed by the materialized views.
+
+Reads are served through :func:`query_view` (parameterized, whitelisted) and
+cached per request path + query parameters.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import Engine
+
+from ..cache import cache_key
+from ..deps import get_engine
+from ..schemas import DataSet, OverviewResponse
+from ..services import get_overview, get_view
+
+router = APIRouter(tags=["analytics"])
+
+
+def _cached(request: Request, params: dict[str, Any], producer: Any) -> tuple[Any, bool]:
+    cache = request.app.state.cache
+    settings = request.app.state.settings
+    key = cache_key(request.url.path, params)
+    hit = cache.get(key)
+    if hit is not None:
+        return hit, True
+    value = producer()
+    cache.set(key, value, settings.cache_ttl_seconds)
+    return value, False
+
+
+def _view_response(
+    request: Request,
+    engine: Engine,
+    name: str,
+    filters: dict[str, Any] | None = None,
+    limit: int | None = None,
+    order_by: str | None = None,
+) -> DataSet:
+    clean = {key: value for key, value in (filters or {}).items() if value is not None}
+    params = {"view": name, **clean, "limit": limit, "order_by": order_by}
+    data, cached = _cached(
+        request,
+        params,
+        lambda: get_view(engine, name, filters=clean or None, limit=limit, order_by=order_by),
+    )
+    return DataSet(**data, cached=cached)
+
+
+@router.get("/overview", response_model=OverviewResponse)
+def overview(request: Request, engine: Engine = Depends(get_engine)) -> OverviewResponse:
+    data, _ = _cached(request, {}, lambda: get_overview(engine))
+    return OverviewResponse(**data)
+
+
+@router.get("/overview/budget-cohorts", response_model=DataSet)
+def budget_cohorts(request: Request, engine: Engine = Depends(get_engine)) -> DataSet:
+    return _view_response(request, engine, "mv_budget_cohorts")
+
+
+@router.get("/overview/franchise-vs-standalone", response_model=DataSet)
+def franchise_vs_standalone(request: Request, engine: Engine = Depends(get_engine)) -> DataSet:
+    return _view_response(request, engine, "mv_franchise_vs_standalone")
+
+
+@router.get("/trends/genre-roi", response_model=DataSet)
+def genre_roi(
+    request: Request,
+    year: int | None = Query(default=None, ge=1900, le=2100),
+    genre: str | None = None,
+    limit: int | None = Query(default=None, ge=1, le=1000),
+    engine: Engine = Depends(get_engine),
+) -> DataSet:
+    filters = {"release_year": year, "genre": genre}
+    return _view_response(request, engine, "mv_genre_roi", filters=filters, limit=limit)
+
+
+@router.get("/trends/revenue-growth", response_model=DataSet)
+def revenue_growth(
+    request: Request,
+    genre: str | None = None,
+    limit: int | None = Query(default=None, ge=1, le=5000),
+    engine: Engine = Depends(get_engine),
+) -> DataSet:
+    return _view_response(
+        request, engine, "mv_revenue_growth", filters={"genre": genre}, limit=limit
+    )
+
+
+@router.get("/trends/market-share", response_model=DataSet)
+def market_share(
+    request: Request,
+    year: int | None = Query(default=None, ge=1900, le=2100),
+    genre: str | None = None,
+    engine: Engine = Depends(get_engine),
+) -> DataSet:
+    return _view_response(
+        request, engine, "mv_market_share", filters={"year": year, "genre": genre}
+    )
+
+
+@router.get("/trends/seasonal", response_model=DataSet)
+def seasonal(
+    request: Request,
+    month: int | None = Query(default=None, ge=1, le=12),
+    engine: Engine = Depends(get_engine),
+) -> DataSet:
+    return _view_response(request, engine, "mv_seasonal", filters={"month": month})
+
+
+@router.get("/top-items/titles", response_model=DataSet)
+def top_titles(
+    request: Request,
+    genre: str | None = None,
+    limit: int | None = Query(default=20, ge=1, le=500),
+    engine: Engine = Depends(get_engine),
+) -> DataSet:
+    return _view_response(request, engine, "mv_top_titles", filters={"genre": genre}, limit=limit)
+
+
+@router.get("/drill-down/director", response_model=DataSet)
+def director(
+    request: Request,
+    name: str = Query(min_length=1, description="Director name"),
+    limit: int | None = Query(default=None, ge=1, le=500),
+    engine: Engine = Depends(get_engine),
+) -> DataSet:
+    return _view_response(
+        request, engine, "mv_director_trajectory", filters={"director": name}, limit=limit
+    )

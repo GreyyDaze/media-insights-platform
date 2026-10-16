@@ -1,0 +1,30 @@
+"""FastAPI dependencies. Resources live on ``app.state`` (built at startup)."""
+
+from __future__ import annotations
+
+from fastapi import Request
+from sqlalchemy import Engine
+
+from .cache import Cache
+from .config import ApiSettings, get_api_settings
+from .services.nl2sql import SqlGenerator, Summarizer
+
+
+def get_settings() -> ApiSettings:
+    return get_api_settings()
+
+
+def get_engine(request: Request) -> Engine:
+    return request.app.state.engine
+
+
+def get_cache(request: Request) -> Cache:
+    return request.app.state.cache
+
+
+def get_generator(request: Request) -> SqlGenerator:
+    return request.app.state.generator
+
+
+def get_summarizer(request: Request) -> Summarizer:
+    return request.app.state.summarizer

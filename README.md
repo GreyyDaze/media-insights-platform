@@ -4,24 +4,30 @@ Read-only analytical dashboard over public entertainment data, with
 AI-assisted natural-language querying. See [prd.md](./prd.md) for the full
 product spec and [build-plan.md](./build-plan.md) for the phased plan.
 
-> **Status:** Phase 1 complete — data foundation (ETL into BigQuery + PostgreSQL).
-> Backend, frontend, and AI layers land in later phases.
+> **Status:** Phases 1–3 complete — data foundation, analytical SQL layer
+> (8 materialized views), and the read-only FastAPI service with Redis caching
+> and a guard-railed natural-language → SQL assistant. The frontend lands in a
+> later phase.
 
 ## Repository layout
 
 ```
 entertainment-insights-dashboard/
-├── pipeline/            # Python ETL package (extract → transform → load)
+├── pipeline/            # Python ETL + analytics package (insights_etl)
 │   └── insights_etl/
-├── sql/ddl/             # Postgres DDL
-├── docs/                # data model + design notes
+├── backend/             # FastAPI service (insights_api)
+│   └── insights_api/
+├── sql/
+│   ├── ddl/             # Postgres base schema
+│   └── mv/              # 8 analytical materialized views
+├── docs/                # data model + SQL notes
 ├── tests/               # pytest suite
-├── docker-compose.yml   # local Postgres
-├── Makefile             # setup / db-up / load-data / test / lint
+├── docker-compose.yml   # local Postgres + Redis
+├── Makefile             # setup / db-up / load-data / mv / api / test / lint
 └── .env.example         # all configuration knobs
 ```
 
-## Quick start (Phase 1)
+## Quick start
 
 ```bash
 make setup                # create .venv and install the package + dev deps
@@ -51,6 +57,49 @@ extract  →  transform  →  load
 - **load** — PostgreSQL via the fast `COPY` protocol (always), BigQuery via
   `load_table_from_dataframe` (only when `GCP_PROJECT` is set).
 
+## Analytical layer
+
+Eight materialized views back the dashboard's analytical endpoints (median ROI
+by genre, month-over-month growth, market share, seasonality, budget cohorts,
+franchise vs standalone, top titles, director trajectories). Each SQL file
+documents the technique it demonstrates; see
+[docs/sql-notes.md](./docs/sql-notes.md).
+
+```bash
+python -m insights_etl mv          # build (drop + create) the views
+python -m insights_etl refresh     # refresh in place
+python -m insights_etl explain     # EXPLAIN ANALYZE each view
+```
+
+`query_view()` in `insights_etl.analytics` is the safe, parameterized access
+path used by the API and tests (bound values + per-view column whitelist).
+
+## API service
+
+The FastAPI service exposes the analytical views, a health probe, and a
+natural-language → SQL assistant. Every read goes through whitelisted,
+parameterized SQL; answers from the assistant are validated (SELECT-only,
+known tables/columns, enforced `LIMIT`, bounded subquery depth) before they run
+in a read-only transaction. Responses are cached in Redis when available.
+
+```bash
+make setup                       # installs the package + dev + api extras
+docker compose up -d postgres redis
+
+make api                         # http://localhost:8000  (docs at /docs)
+
+curl localhost:8000/api/health
+curl localhost:8000/api/trends/seasonal
+curl localhost:8000/api/top-items/titles?limit=5
+curl -X POST localhost:8000/api/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"which genres have the best roi"}'
+```
+
+Without an LLM key the assistant falls back to a deterministic rule-based
+generator; set `OPENAI_API_KEY` to use a hosted model instead. Configuration
+lives in `.env` (`API_*`, `OPENAI_*`).
+
 ## Configuration
 
 All settings come from environment variables / `.env` — see
@@ -76,10 +125,10 @@ Set `GCP_PROJECT` (and either `GCP_CREDENTIALS_FILE` or
 ## Tests & lint
 
 ```bash
-make test     # offline unit tests
+make test     # unit tests (DB/API integration tests auto-skip)
 make lint     # ruff
 
-# Opt-in Postgres integration test:
+# Full suite incl. Postgres- and API-backed tests:
 IT_DATABASE_URL="postgresql+psycopg2://insights:insights@localhost:5432/insights" \
-  .venv/bin/python -m pytest tests/test_postgres_integration.py
+  .venv/bin/python -m pytest
 ```

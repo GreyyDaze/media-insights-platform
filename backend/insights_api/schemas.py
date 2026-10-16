@@ -1,0 +1,53 @@
+"""Pydantic request/response models for the API."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+class HealthResponse(BaseModel):
+    status: str
+    version: str
+    database: bool
+    cache: str
+
+
+class DataSet(BaseModel):
+    """Generic tabular payload used by the analytical endpoints."""
+
+    columns: list[str]
+    rows: list[list[Any]]
+    row_count: int
+    cached: bool = False
+
+
+class OverviewResponse(BaseModel):
+    total_titles: int
+    total_genres: int
+    total_revenue: float
+    avg_rating: float | None
+    avg_roi: float | None
+    top_genre: str | None
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+
+
+class AskResponse(BaseModel):
+    question: str
+    sql: str | None
+    columns: list[str] = Field(default_factory=list)
+    rows: list[list[Any]] = Field(default_factory=list)
+    row_count: int = 0
+    summary: str
+    confidence: str
+    warnings: list[str] = Field(default_factory=list)
+    rejected: bool = False
+    reason: str | None = None
+
+
+class ErrorResponse(BaseModel):
+    detail: str

@@ -1,0 +1,66 @@
+"""Typed configuration for the API service."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from insights_etl.config import LogFormat
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ApiSettings(BaseSettings):
+    """All runtime knobs for the API. Loaded from env / ``.env``."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # --- Server -------------------------------------------------------------
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
+    api_cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+
+    # --- Data stores --------------------------------------------------------
+    database_url: str = "postgresql+psycopg2://insights:insights@localhost:5432/insights"
+    redis_url: str = "redis://localhost:6379/0"
+    cache_enabled: bool = True
+    cache_ttl_seconds: int = Field(default=300, ge=0)
+
+    # --- NL -> SQL assistant ------------------------------------------------
+    openai_api_key: str | None = None
+    openai_base_url: str = "https://api.openai.com/v1"
+    openai_model: str = "gpt-4o-mini"
+    sql_max_rows: int = Field(default=1000, ge=1)
+    sql_max_subquery_depth: int = Field(default=2, ge=0)
+    sql_statement_timeout_ms: int = Field(default=10_000, ge=1)
+
+    # --- Logging ------------------------------------------------------------
+    log_level: str = "INFO"
+    log_format: LogFormat = LogFormat.CONSOLE
+
+    @field_validator("openai_api_key", mode="before")
+    @classmethod
+    def _blank_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("api_cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [item.strip() for item in value.split(",") if item.strip()]
+        return value
+
+    @property
+    def llm_enabled(self) -> bool:
+        return self.openai_api_key is not None
+
+
+@lru_cache(maxsize=1)
+def get_api_settings() -> ApiSettings:
+    return ApiSettings()

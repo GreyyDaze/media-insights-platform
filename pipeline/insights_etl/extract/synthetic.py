@@ -114,10 +114,16 @@ class SyntheticExtractor:
     @staticmethod
     def _companies_json(rng: np.random.Generator) -> str:
         k = int(rng.integers(1, 3))
-        companies = [
-            {"id": int(rng.integers(1, 500_000)), "name": f"{rng.choice(_LAST_NAMES)} Studios"}
-            for _ in range(k)
-        ]
+        companies = []
+        for _ in range(k):
+            # Roughly half the titles come from a small set of "major studios"
+            # (so they accumulate into franchises); the rest come from a long
+            # tail of mostly one-off companies (standalone).
+            if rng.random() < 0.5:
+                company_id = int(rng.integers(1, 40))
+            else:
+                company_id = int(rng.integers(1_000, 200_000))
+            companies.append({"id": company_id, "name": f"Studio {company_id}"})
         return json.dumps(companies)
 
     # -- credits ------------------------------------------------------------

@@ -3,6 +3,9 @@
 Usage:
     python -m insights_etl run --source synthetic --target postgres
     python -m insights_etl run                 # uses .env / auto-detection
+    python -m insights_etl mv                  # build analytical materialized views
+    python -m insights_etl refresh             # refresh materialized views
+    python -m insights_etl explain             # EXPLAIN ANALYZE each view
 """
 
 from __future__ import annotations
@@ -11,6 +14,13 @@ import argparse
 import logging
 from pathlib import Path
 
+from sqlalchemy import create_engine
+
+from .analytics import (
+    VIEWS,
+    create_materialized_views,
+    refresh_materialized_views,
+)
 from .config import LoadTarget, Settings, SourceKind, get_settings
 from .extract import build_extractor
 from .extract.base import RawData
@@ -100,7 +110,47 @@ def cmd_run(args: argparse.Namespace) -> int:
     if target in (LoadTarget.BIGQUERY, LoadTarget.BOTH):
         counts["bigquery"] = load_bigquery(data, settings)
 
+    if target in (LoadTarget.POSTGRES, LoadTarget.BOTH) and args.refresh_views:
+        _build_views(settings)
+
     _print_summary(data, counts)
+    return 0
+
+
+def _build_views(settings: Settings) -> None:
+    log.info("Building %d materialized views", len(VIEWS))
+    engine = create_engine(settings.database_url, future=True)
+    create_materialized_views(engine)
+
+
+def cmd_mv(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+    _build_views(settings)
+    return 0
+
+
+def cmd_refresh(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+    engine = create_engine(settings.database_url, future=True)
+    refresh_materialized_views(engine, concurrently=args.concurrently)
+    return 0
+
+
+def cmd_explain(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+    engine = create_engine(settings.database_url, future=True)
+    with engine.connect() as conn:
+        for spec in VIEWS:
+            plan = conn.exec_driver_sql(
+                f"EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT) "
+                f"SELECT {', '.join(spec.columns)} FROM {spec.name}"
+            ).fetchall()
+            print(f"\n### {spec.name}  ({spec.technique})")
+            for (line,) in plan:
+                print("   " + line)
     return 0
 
 
@@ -119,7 +169,29 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--ddl", default=None, help="Path to a custom Postgres DDL file.")
     run.add_argument("--save-parquet", dest="save_parquet", action="store_true", default=True)
     run.add_argument("--no-save-parquet", dest="save_parquet", action="store_false")
+    run.add_argument(
+        "--refresh-views",
+        dest="refresh_views",
+        action="store_true",
+        default=True,
+        help="Build/refresh analytical materialized views after loading to Postgres.",
+    )
+    run.add_argument("--no-refresh-views", dest="refresh_views", action="store_false")
     run.set_defaults(func=cmd_run)
+
+    mv = sub.add_parser("mv", help="Build (or rebuild) the analytical materialized views.")
+    mv.set_defaults(func=cmd_mv)
+
+    refresh = sub.add_parser("refresh", help="Refresh the analytical materialized views.")
+    refresh.add_argument(
+        "--concurrently",
+        action="store_true",
+        help="Refresh without blocking readers.",
+    )
+    refresh.set_defaults(func=cmd_refresh)
+
+    explain = sub.add_parser("explain", help="EXPLAIN ANALYZE each analytical view.")
+    explain.set_defaults(func=cmd_explain)
     return parser
 
 

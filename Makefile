@@ -2,7 +2,7 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: help setup db-up db-down load-data load-data-synthetic test lint clean
+.PHONY: help setup db-up db-down load-data load-data-synthetic mv refresh explain api test lint clean
 
 help:
 	@echo "Targets:"
@@ -11,6 +11,10 @@ help:
 	@echo "  db-down               Stop Postgres"
 	@echo "  load-data             Run ETL using ETL_SOURCE from .env"
 	@echo "  load-data-synthetic   Run ETL with the synthetic generator"
+	@echo "  mv                    Build analytical materialized views"
+	@echo "  refresh               Refresh analytical materialized views"
+	@echo "  explain               EXPLAIN ANALYZE each analytical view"
+	@echo "  api                   Run the FastAPI service (uvicorn, reload)"
 	@echo "  test                  Run the test suite"
 	@echo "  lint                  Run ruff"
 	@echo "  clean                 Remove caches and built artifacts"
@@ -18,7 +22,7 @@ help:
 setup:
 	$(PY) -m venv $(VENV)
 	$(BIN)/python -m pip install --upgrade pip
-	$(BIN)/python -m pip install -e ".[dev]"
+	$(BIN)/python -m pip install -e ".[dev,api]"
 
 db-up:
 	docker compose up -d postgres
@@ -32,11 +36,23 @@ load-data:
 load-data-synthetic:
 	ETL_SOURCE=synthetic $(BIN)/python -m insights_etl run
 
+mv:
+	$(BIN)/python -m insights_etl mv
+
+refresh:
+	$(BIN)/python -m insights_etl refresh
+
+explain:
+	$(BIN)/python -m insights_etl explain
+
+api:
+	$(BIN)/uvicorn insights_api.main:app --host 0.0.0.0 --port 8000 --reload
+
 test:
 	$(BIN)/python -m pytest
 
 lint:
-	$(BIN)/python -m ruff check pipeline tests
+	$(BIN)/python -m ruff check pipeline backend tests
 
 clean:
 	rm -rf $(VENV) .pytest_cache .ruff_cache build dist
