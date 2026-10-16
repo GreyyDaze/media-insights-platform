@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DataSet, Overview } from "@/api/types";
@@ -31,6 +32,14 @@ function dataset(columns: string[], rows: DataSet["rows"]): DataSet {
 }
 
 const resolved = (data: DataSet | Overview) => ({ data, isLoading: false, error: null });
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <App />
+    </MemoryRouter>,
+  );
+}
 
 describe("App", () => {
   beforeEach(() => {
@@ -73,28 +82,40 @@ describe("App", () => {
     });
   });
 
-  it("renders the KPIs and every dashboard panel", () => {
-    render(<App />);
+  it("shows the overview KPIs and primary navigation", () => {
+    renderAt("/");
 
     expect(screen.getByText("20,000")).toBeInTheDocument();
     expect(screen.getByText("Romance", { selector: ".kpi__value" })).toBeInTheDocument();
 
+    for (const label of ["Overview", "Performance", "Composition", "Titles", "Ask AI"]) {
+      expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
+    }
+  });
+
+  it("renders the performance chart on its own page", () => {
+    renderAt("/performance");
     expect(screen.getByRole("region", { name: "Genre ROI over time" })).toBeInTheDocument();
+  });
+
+  it("renders the composition and seasonality panels", () => {
+    renderAt("/composition");
     expect(screen.getByRole("region", { name: "Market share" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Seasonality" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Budget cohorts" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Seasonality" })).toBeInTheDocument();
+  });
+
+  it("renders the titles table page", () => {
+    renderAt("/titles");
     expect(screen.getByRole("region", { name: "Top titles" })).toBeInTheDocument();
   });
 
   it("passes filter changes down to the filter-aware charts", async () => {
-    render(<App />);
+    renderAt("/performance");
 
     await userEvent.click(screen.getByLabelText("Drama"));
 
     expect(hooks.useGenreRoi).toHaveBeenLastCalledWith(
-      expect.objectContaining({ genres: ["Drama"] }),
-    );
-    expect(hooks.useMarketShare).toHaveBeenLastCalledWith(
       expect.objectContaining({ genres: ["Drama"] }),
     );
   });

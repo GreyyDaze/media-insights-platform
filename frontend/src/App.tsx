@@ -1,64 +1,73 @@
 import { useState, type ReactNode } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 
-import { useOverview } from "@/api/hooks";
-import { AskAIPanel } from "@/components/ask/AskAIPanel";
-import { FilterSidebar } from "@/components/FilterSidebar";
-import { KPIRow } from "@/components/KPIRow";
-import { LazySection } from "@/components/LazySection";
-import {
-  BudgetPanel,
-  GenreRoiPanel,
-  MarketSharePanel,
-  SeasonalPanel,
-  TitlesPanel,
-} from "@/components/panels";
-import { errorMessage } from "@/lib/error";
+import { Icon } from "@/components/Icon";
+import { Sidebar } from "@/components/Sidebar";
+import { AskPage } from "@/pages/AskPage";
+import { CompositionPage } from "@/pages/CompositionPage";
+import { OverviewPage } from "@/pages/OverviewPage";
+import { PerformancePage } from "@/pages/PerformancePage";
+import { TitlesPage } from "@/pages/TitlesPage";
 import { DEFAULT_FILTERS, type Filters } from "@/state/filters";
 
 export function App(): ReactNode {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
-  const overview = useOverview();
+  const [navOpen, setNavOpen] = useState(false);
 
   return (
-    <div className="app">
-      <header className="app__header">
-        <div>
-          <h1>Media Insights Platform</h1>
-          <p className="app__tagline">
-            Genre performance, market share and seasonality across the catalogue
-          </p>
-        </div>
-      </header>
+    <div className="shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
 
-      <div className="app__layout">
-        <FilterSidebar filters={filters} onChange={setFilters} />
+      <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
 
-        <main className="app__content">
-          <KPIRow
-            overview={overview.data}
-            isLoading={overview.isLoading}
-            error={errorMessage(overview.error)}
-          />
+      <button
+        type="button"
+        className="shell__overlay"
+        data-open={navOpen}
+        aria-label="Close navigation"
+        onClick={() => setNavOpen(false)}
+      />
 
-          <div className="chart-grid">
-            <LazySection>
-              <GenreRoiPanel filters={filters} />
-            </LazySection>
-            <LazySection>
-              <MarketSharePanel filters={filters} />
-            </LazySection>
-            <LazySection>
-              <SeasonalPanel filters={filters} />
-            </LazySection>
-            <LazySection>
-              <BudgetPanel filters={filters} />
-            </LazySection>
-            <LazySection minHeight={480}>
-              <TitlesPanel filters={filters} />
-            </LazySection>
-          </div>
+      <div className="shell__main">
+        <header className="mobilebar">
+          <button
+            type="button"
+            className="mobilebar__toggle"
+            aria-label="Open navigation"
+            onClick={() => setNavOpen(true)}
+          >
+            <Icon name="menu" />
+          </button>
+          <span className="mobilebar__name">Media Insights</span>
+        </header>
 
-          <AskAIPanel />
+        <main id="main" className="main">
+          <Routes>
+            <Route path="/" element={<OverviewPage />} />
+            <Route
+              path="/performance"
+              element={<PerformancePage filters={filters} onChange={setFilters} />}
+            />
+            <Route
+              path="/composition"
+              element={<CompositionPage filters={filters} onChange={setFilters} />}
+            />
+            <Route
+              path="/titles"
+              element={<TitlesPage filters={filters} onChange={setFilters} />}
+            />
+            <Route path="/ask" element={<AskPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+
+          <footer className="footer">
+            <span>Media Insights Platform</span>
+            <span className="footer__note">
+              Synthetic dataset for demonstration · not affiliated with TMDB
+            </span>
+          </footer>
         </main>
       </div>
     </div>

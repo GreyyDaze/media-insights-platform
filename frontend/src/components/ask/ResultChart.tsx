@@ -58,10 +58,10 @@ export function ResultChart({ columns, rows }: ResultChartProps): ReactNode {
       <ResponsiveContainer width="100%" height={280}>
         {plan.kind === "line" ? (
           <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#243049" />
-            <XAxis dataKey={plan.xKey} stroke="#8ea0c0" tick={{ fontSize: 12 }} />
-            <YAxis stroke="#8ea0c0" tick={{ fontSize: 12 }} width={48} />
-            <Tooltip contentStyle={{ background: "#0f1626", border: "1px solid #243049" }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
+            <XAxis dataKey={plan.xKey} stroke="#a1a1aa" tick={{ fontSize: 12 }} />
+            <YAxis stroke="#a1a1aa" tick={{ fontSize: 12 }} width={48} />
+            <Tooltip contentStyle={{ background: "#1c1c1c", border: "1px solid #2a2a2a" }} />
             {plan.series.map((key, index) => (
               <Line
                 key={key}
@@ -75,10 +75,10 @@ export function ResultChart({ columns, rows }: ResultChartProps): ReactNode {
           </LineChart>
         ) : (
           <BarChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#243049" />
-            <XAxis dataKey={plan.xKey} stroke="#8ea0c0" tick={{ fontSize: 12 }} />
-            <YAxis stroke="#8ea0c0" tick={{ fontSize: 12 }} width={48} />
-            <Tooltip contentStyle={{ background: "#0f1626", border: "1px solid #243049" }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
+            <XAxis dataKey={plan.xKey} stroke="#a1a1aa" tick={{ fontSize: 12 }} />
+            <YAxis stroke="#a1a1aa" tick={{ fontSize: 12 }} width={48} />
+            <Tooltip contentStyle={{ background: "#1c1c1c", border: "1px solid #2a2a2a" }} />
             {plan.series.map((key, index) => (
               <Bar key={key} dataKey={key} fill={colorFor(index)} radius={[4, 4, 0, 0]} />
             ))}

@@ -16,7 +16,7 @@ interface FilterSidebarProps {
   onChange: (filters: Filters) => void;
 }
 
-/** Controlled filter panel; lifts changes up to `App` so every panel shares one state. */
+/** Sticky filter toolbar; lifts changes up to `App` so every panel shares one state. */
 export function FilterSidebar({ filters, onChange }: FilterSidebarProps): ReactNode {
   const activeCount = activeFilterCount(filters);
   const [yearDraft, setYearDraft] = useState({
@@ -24,7 +24,6 @@ export function FilterSidebar({ filters, onChange }: FilterSidebarProps): ReactN
     to: String(filters.yearTo),
   });
 
-  // Keep the draft in sync when filters change from elsewhere (e.g. Reset).
   useEffect(() => {
     setYearDraft({ from: String(filters.yearFrom), to: String(filters.yearTo) });
   }, [filters.yearFrom, filters.yearTo]);
@@ -34,8 +33,8 @@ export function FilterSidebar({ filters, onChange }: FilterSidebarProps): ReactN
   };
 
   const yearField = (key: "from" | "to", label: string) => (
-    <label>
-      {label}
+    <label className="year-field">
+      <span>{label}</span>
       <input
         type="number"
         min={YEAR_MIN}
@@ -52,8 +51,8 @@ export function FilterSidebar({ filters, onChange }: FilterSidebarProps): ReactN
 
   return (
     <aside className="filters" aria-label="Filters">
-      <div className="filters__header">
-        <h2>Filters</h2>
+      <div className="filters__head">
+        <h2 className="filters__title">Filters</h2>
         <button
           type="button"
           className="filters__reset"
@@ -64,7 +63,7 @@ export function FilterSidebar({ filters, onChange }: FilterSidebarProps): ReactN
         </button>
       </div>
 
-      <fieldset className="filters__group">
+      <fieldset className="filters__group filters__group--years">
         <legend>Release year</legend>
         <div className="filters__years">
           {yearField("from", "From")}
@@ -72,17 +71,18 @@ export function FilterSidebar({ filters, onChange }: FilterSidebarProps): ReactN
         </div>
       </fieldset>
 
-      <fieldset className="filters__group">
+      <fieldset className="filters__group filters__group--genres">
         <legend>Genres</legend>
         <div className="filters__genres">
           {GENRES.map((genre) => (
-            <label key={genre} className="filters__genre">
+            <label key={genre} className="chip">
               <input
                 type="checkbox"
+                className="chip__input"
                 checked={filters.genres.includes(genre)}
                 onChange={() => onChange(toggleGenre(filters, genre))}
               />
-              {genre}
+              <span className="chip__label">{genre}</span>
             </label>
           ))}
         </div>
