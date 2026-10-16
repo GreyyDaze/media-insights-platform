@@ -25,15 +25,21 @@ const happy: AskResponse = {
   reason: null,
 };
 
-function mockAsk(overrides: Partial<ReturnType<typeof hooks.useAsk>> = {}) {
+function mockAsk(mutateAsync: ReturnType<typeof vi.fn>) {
   hooks.useAsk.mockReturnValue({
+    mutateAsync,
     mutate: vi.fn(),
     isPending: false,
     error: null,
     data: undefined,
     reset: vi.fn(),
-    ...overrides,
   });
+  return mutateAsync;
+}
+
+async function ask(question: string) {
+  await userEvent.type(screen.getByLabelText(/ask a question/i), question);
+  await userEvent.click(screen.getByRole("button", { name: "Send" }));
 }
 
 describe("AskAIPanel", () => {
@@ -41,20 +47,21 @@ describe("AskAIPanel", () => {
     hooks.useAsk.mockReset();
   });
 
-  it("renders SQL, a result chart, the summary and confidence for a valid answer", () => {
-    mockAsk({ data: happy });
+  it("renders SQL, a result chart, the summary and confidence for a valid answer", async () => {
+    mockAsk(vi.fn().mockResolvedValue(happy));
     render(<AskAIPanel />);
 
-    expect(screen.getByText("AI answer")).toBeInTheDocument();
-    expect(screen.getByTestId("sql-display")).toHaveTextContent("SELECT genre, median_roi");
+    await ask("best roi genres");
+
+    expect(await screen.findByTestId("sql-display")).toHaveTextContent("SELECT genre, median_roi");
     expect(screen.getByTestId("result-chart")).toHaveAttribute("data-chart-kind", "bar");
     expect(screen.getByText(/highest median ROI/)).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Confidence: High");
   });
 
-  it("shows a rejection state and executes nothing", () => {
-    mockAsk({
-      data: {
+  it("shows a rejection state and executes nothing", async () => {
+    mockAsk(
+      vi.fn().mockResolvedValue({
         ...happy,
         rejected: true,
         sql: "DROP TABLE titles",
@@ -63,30 +70,50 @@ describe("AskAIPanel", () => {
         confidence: "low",
         summary: "",
         reason: "Only SELECT statements are allowed.",
-      },
-    });
+      }),
+    );
     render(<AskAIPanel />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Query blocked");
+    await ask("drop the titles table");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Query blocked");
     expect(screen.getByText("Only SELECT statements are allowed.")).toBeInTheDocument();
     expect(screen.queryByTestId("result-chart")).not.toBeInTheDocument();
   });
 
-  it("shows an empty state when the query returns no rows", () => {
-    mockAsk({ data: { ...happy, columns: ["genre"], rows: [], row_count: 0, confidence: "low" } });
+  it("shows an empty state when the query returns no rows", async () => {
+    mockAsk(
+      vi.fn().mockResolvedValue({
+        ...happy,
+        columns: ["genre"],
+        rows: [],
+        row_count: 0,
+        confidence: "low",
+      }),
+    );
     render(<AskAIPanel />);
 
-    expect(screen.getByText(/returned no rows/i)).toBeInTheDocument();
+    await ask("nothing here");
+
+    expect(await screen.findByText(/returned no rows/i)).toBeInTheDocument();
   });
 
-  it("submits the typed question", async () => {
-    const mutate = vi.fn();
-    mockAsk({ mutate });
+  it("adds the question to the thread and calls the API", async () => {
+    const mutateAsync = mockAsk(vi.fn().mockResolvedValue(happy));
     render(<AskAIPanel />);
 
-    await userEvent.type(screen.getByLabelText(/ask a question/i), "top directors?");
-    await userEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await ask("top directors?");
 
-    expect(mutate).toHaveBeenCalledWith("top directors?");
+    expect(mutateAsync).toHaveBeenCalledWith("top directors?");
+    expect(screen.getByText("top directors?")).toBeInTheDocument();
+  });
+
+  it("shows an error state when the request fails", async () => {
+    mockAsk(vi.fn().mockRejectedValue(new Error("boom")));
+    render(<AskAIPanel />);
+
+    await ask("anything at all");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/boom/i);
   });
 });

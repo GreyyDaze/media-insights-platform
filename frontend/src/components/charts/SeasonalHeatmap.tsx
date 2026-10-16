@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { asNumber, toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { formatDecimal } from "@/lib/format";
+import { monthLabel } from "@/lib/dates";
 import { ChartCard } from "../ChartCard";
 
 interface SeasonalHeatmapProps {
@@ -11,10 +12,7 @@ interface SeasonalHeatmapProps {
   error?: string | null;
 }
 
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
+const MONTH_COUNT = 12;
 
 function heatColor(value: number, min: number, max: number): string {
   const ratio = max === min ? 0.5 : (value - min) / (max - min);
@@ -31,7 +29,7 @@ export function SeasonalHeatmap({
   for (const record of toRecords(dataset)) {
     byMonth.set(asNumber(record.month), asNumber(record.avg_roi));
   }
-  const values = MONTHS.map((_, index) => byMonth.get(index + 1) ?? 0);
+  const values = Array.from({ length: MONTH_COUNT }, (_, index) => byMonth.get(index + 1) ?? 0);
   const min = Math.min(...values);
   const max = Math.max(...values);
 
@@ -44,8 +42,8 @@ export function SeasonalHeatmap({
       isEmpty={values.every((value) => value === 0)}
     >
       <div className="heatmap" role="list" aria-label="Average ROI by month">
-        {MONTHS.map((month, index) => {
-          const value = values[index];
+        {values.map((value, index) => {
+          const month = monthLabel(index + 1);
           return (
             <div
               key={month}

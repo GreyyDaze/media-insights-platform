@@ -75,6 +75,7 @@ describe("App", () => {
     );
     hooks.useAsk.mockReturnValue({
       mutate: vi.fn(),
+      mutateAsync: vi.fn(),
       isPending: false,
       error: null,
       data: undefined,

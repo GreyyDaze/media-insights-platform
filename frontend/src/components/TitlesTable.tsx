@@ -6,6 +6,7 @@ import type { DataSet } from "@/api/types";
 import { colorFor } from "@/lib/palette";
 import { nextSort, pageSlice, sortRecords, totalPages, type SortState } from "@/lib/table";
 import { formatInt } from "@/lib/format";
+import { formatYear } from "@/lib/dates";
 import { ChartCard } from "./ChartCard";
 
 interface TitlesTableProps {
@@ -74,7 +75,9 @@ export function TitlesTable({
         </span>
       </span>
       <span className="table__cell table__cell--num" role="cell">
-        {String(row.release_year ?? "")}
+        {row.release_year === null || row.release_year === undefined
+          ? ""
+          : formatYear(Number(row.release_year))}
       </span>
       <span className="table__cell table__cell--num" role="cell">
         {String(row.rating ?? "")}

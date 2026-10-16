@@ -13,6 +13,7 @@ import {
 import { toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { colorFor } from "@/lib/palette";
+import { formatYear } from "@/lib/dates";
 import { pivotSeries } from "@/lib/series";
 import { ChartCard } from "../ChartCard";
 
@@ -46,7 +47,7 @@ export function MarketShareChart({
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-          <XAxis dataKey="x" stroke="#A3A3A3" tick={{ fontSize: 12 }} />
+          <XAxis dataKey="x" stroke="#A3A3A3" tick={{ fontSize: 12 }} tickFormatter={(value) => formatYear(Number(value))} />
           <YAxis stroke="#A3A3A3" tick={{ fontSize: 12 }} width={48} />
           <Tooltip
             contentStyle={{ background: "#171717", border: "1px solid rgba(255,255,255,0.08)" }}
