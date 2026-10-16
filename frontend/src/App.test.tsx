@@ -88,13 +88,14 @@ describe("App", () => {
     expect(screen.getByText("20,000")).toBeInTheDocument();
     expect(screen.getByText("Romance", { selector: ".kpi__value" })).toBeInTheDocument();
 
-    for (const label of ["Overview", "Performance", "Composition", "Titles", "Ask AI"]) {
+    for (const label of ["Overview", "Composition", "Titles", "Ask AI"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
   });
 
-  it("renders the performance chart on its own page", () => {
-    renderAt("/performance");
+  it("renders the KPIs and the genre ROI trend on the overview page", () => {
+    renderAt("/");
+    expect(screen.getByText("20,000")).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Genre ROI over time" })).toBeInTheDocument();
   });
 
@@ -111,7 +112,7 @@ describe("App", () => {
   });
 
   it("passes filter changes down to the filter-aware charts", async () => {
-    renderAt("/performance");
+    renderAt("/");
 
     await userEvent.click(screen.getByLabelText("Drama"));
 

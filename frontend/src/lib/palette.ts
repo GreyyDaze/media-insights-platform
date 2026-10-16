@@ -1,13 +1,12 @@
-/** Categorical palette used across the charts. */
 export const PALETTE: readonly string[] = [
-  "#f97316",
-  "#38bdf8",
-  "#fbbf24",
-  "#a855f7",
-  "#34d399",
-  "#f472b6",
-  "#84cc16",
-  "#60a5fa",
+  "#3B82F6",
+  "#93C5FD",
+  "#A3A3A3",
+  "#2563EB",
+  "#D4D4D4",
+  "#737373",
+  "#60A5FA",
+  "#525252",
 ];
 
 export function colorFor(index: number): string {

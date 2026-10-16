@@ -48,12 +48,12 @@ export function BudgetCohortChart({
     >
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-          <XAxis dataKey="quartile" stroke="#a1a1aa" tick={{ fontSize: 12 }} />
-          <YAxis stroke="#a1a1aa" tick={{ fontSize: 12 }} width={48} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+          <XAxis dataKey="quartile" stroke="#A3A3A3" tick={{ fontSize: 12 }} />
+          <YAxis stroke="#A3A3A3" tick={{ fontSize: 12 }} width={48} />
           <Tooltip
-            contentStyle={{ background: "#1c1c1c", border: "1px solid #2a2a2a" }}
-            labelStyle={{ color: "#f5f5f4" }}
+            contentStyle={{ background: "#171717", border: "1px solid rgba(255,255,255,0.08)" }}
+            labelStyle={{ color: "#FAFAFA" }}
           />
           <Bar dataKey="avg_roi" radius={[4, 4, 0, 0]}>
             {data.map((entry, index) => (

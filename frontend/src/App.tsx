@@ -6,7 +6,6 @@ import { Sidebar } from "@/components/Sidebar";
 import { AskPage } from "@/pages/AskPage";
 import { CompositionPage } from "@/pages/CompositionPage";
 import { OverviewPage } from "@/pages/OverviewPage";
-import { PerformancePage } from "@/pages/PerformancePage";
 import { TitlesPage } from "@/pages/TitlesPage";
 import { DEFAULT_FILTERS, type Filters } from "@/state/filters";
 
@@ -45,10 +44,9 @@ export function App(): ReactNode {
 
         <main id="main" className="main">
           <Routes>
-            <Route path="/" element={<OverviewPage />} />
             <Route
-              path="/performance"
-              element={<PerformancePage filters={filters} onChange={setFilters} />}
+              path="/"
+              element={<OverviewPage filters={filters} onChange={setFilters} />}
             />
             <Route
               path="/composition"

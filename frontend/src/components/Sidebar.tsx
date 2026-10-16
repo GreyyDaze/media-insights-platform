@@ -12,7 +12,6 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "/", label: "Overview", icon: "overview", end: true },
-  { to: "/performance", label: "Performance", icon: "performance" },
   { to: "/composition", label: "Composition", icon: "composition" },
   { to: "/titles", label: "Titles", icon: "titles" },
   { to: "/ask", label: "Ask AI", icon: "ask" },

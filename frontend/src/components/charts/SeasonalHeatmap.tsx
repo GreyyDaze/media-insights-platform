@@ -18,7 +18,7 @@ const MONTHS = [
 
 function heatColor(value: number, min: number, max: number): string {
   const ratio = max === min ? 0.5 : (value - min) / (max - min);
-  return `hsl(28 82% ${(52 + ratio * 32).toFixed(0)}%)`;
+  return `hsl(221 83% ${(18 + ratio * 26).toFixed(0)}%)`;
 }
 
 /** Release-seasonality grid: average ROI per month, shaded by intensity. */
