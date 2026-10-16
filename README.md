@@ -1,8 +1,8 @@
 # Media Insights Platform
 
 Read-only analytical dashboard over public entertainment data, with
-AI-assisted natural-language querying. See [prd.md](./prd.md) for the full
-product spec and [build-plan.md](./build-plan.md) for the phased plan.
+AI-assisted natural-language querying. See [docs/prd.md](./docs/prd.md) for the full
+product spec and [docs/build-plan.md](./docs/build-plan.md) for the phased plan.
 
 > **Status:** Phases 1–5 complete — data foundation, analytical SQL layer
 > (8 materialized views), the read-only FastAPI service with Redis caching,
@@ -15,17 +15,18 @@ product spec and [build-plan.md](./build-plan.md) for the phased plan.
 media-insights-platform/
 ├── pipeline/            # Python ETL + analytics package (insights_etl)
 │   └── insights_etl/
-├── backend/             # FastAPI service (insights_api)
+├── backend/             # FastAPI service (insights_api) + Dockerfile
 │   └── insights_api/
-├── frontend/            # React + TypeScript dashboard (Vite)
+├── frontend/            # React + TypeScript dashboard (Vite) + vercel.json
 │   └── src/
 ├── sql/
 │   ├── ddl/             # Postgres base schema
 │   └── mv/              # 8 analytical materialized views
-├── docs/                # data model + SQL notes
-├── tests/               # pytest suite (backend)
-├── docker-compose.yml   # local Postgres + Redis + API
-├── Makefile             # setup / db-up / load-data / mv / api / frontend / test
+├── docs/                # PRD, build plan, data model, SQL notes
+├── tests/               # pytest suite
+├── .github/workflows/   # CI + per-service deploy pipelines
+├── docker-compose.yml   # local dev: Postgres + Redis + API
+├── Makefile             # local dev tasks
 └── .env.example         # all configuration knobs
 ```
 
