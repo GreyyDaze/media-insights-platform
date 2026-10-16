@@ -48,11 +48,6 @@ export function Sidebar({ open, onNavigate }: SidebarProps): ReactNode {
           </NavLink>
         ))}
       </nav>
-
-      <div className="sidebar__foot">
-        <span>Synthetic dataset</span>
-        <span className="sidebar__foot-note">Demo build</span>
-      </div>
     </aside>
   );
 }

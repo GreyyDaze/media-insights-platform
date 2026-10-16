@@ -62,9 +62,6 @@ export function App(): ReactNode {
 
           <footer className="footer">
             <span>Media Insights Platform</span>
-            <span className="footer__note">
-              Synthetic dataset for demonstration · not affiliated with TMDB
-            </span>
           </footer>
         </main>
       </div>

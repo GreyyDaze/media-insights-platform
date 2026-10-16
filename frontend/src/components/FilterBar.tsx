@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/Icon";
+import { parseYear } from "@/lib/dates";
 import {
   activeFilterCount,
   resetFilters,
@@ -168,10 +169,9 @@ function YearRange({ filters, onChange }: FilterBarProps): ReactNode {
   }, [filters.yearFrom, filters.yearTo]);
 
   useEffect(() => {
-    const from = Number(draft.from);
-    const to = Number(draft.to);
-    if (draft.from.trim() === "" || draft.to.trim() === "") return;
-    if (!Number.isFinite(from) || !Number.isFinite(to)) return;
+    const from = parseYear(draft.from);
+    const to = parseYear(draft.to);
+    if (from === null || to === null) return;
     if (from === filtersRef.current.yearFrom && to === filtersRef.current.yearTo) return;
     const timer = setTimeout(() => {
       onChangeRef.current(setYearRange(filtersRef.current, from, to));
@@ -180,10 +180,9 @@ function YearRange({ filters, onChange }: FilterBarProps): ReactNode {
   }, [draft]);
 
   const commit = () => {
-    const from = Number(draft.from);
-    const to = Number(draft.to);
-    if (draft.from.trim() === "" || draft.to.trim() === "") return;
-    if (!Number.isFinite(from) || !Number.isFinite(to)) return;
+    const from = parseYear(draft.from);
+    const to = parseYear(draft.to);
+    if (from === null || to === null) return;
     onChange(setYearRange(filters, from, to));
   };
 
