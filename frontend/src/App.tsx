@@ -23,7 +23,7 @@ export function App(): ReactNode {
     <div className="app">
       <header className="app__header">
         <div>
-          <h1>Entertainment Insights</h1>
+          <h1>Media Insights Platform</h1>
           <p className="app__tagline">
             Genre performance, market share and seasonality across the catalogue
           </p>

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "insights-etl"
 version = "0.1.0"
-description = "ETL pipeline: entertainment data -> BigQuery + PostgreSQL for the Entertainment Insights Dashboard"
+description = "ETL pipeline: media catalog data -> BigQuery + PostgreSQL for the Media Insights Platform"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

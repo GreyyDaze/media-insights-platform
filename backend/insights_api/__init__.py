@@ -1,3 +1,3 @@
-"""Entertainment Insights API service."""
+"""Media Insights Platform API service."""
 
 __version__ = "0.1.0"

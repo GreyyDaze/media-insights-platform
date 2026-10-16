@@ -1,4 +1,4 @@
-# Entertainment Insights Dashboard
+# Media Insights Platform
 
 Read-only analytical dashboard over public entertainment data, with
 AI-assisted natural-language querying. See [prd.md](./prd.md) for the full
@@ -12,7 +12,7 @@ product spec and [build-plan.md](./build-plan.md) for the phased plan.
 ## Repository layout
 
 ```
-entertainment-insights-dashboard/
+media-insights-platform/
 ├── pipeline/            # Python ETL + analytics package (insights_etl)
 │   └── insights_etl/
 ├── backend/             # FastAPI service (insights_api)

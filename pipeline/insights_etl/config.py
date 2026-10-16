@@ -78,7 +78,7 @@ class Settings(BaseSettings):
 
     # --- BigQuery -----------------------------------------------------------
     gcp_project: str | None = None
-    gcp_dataset: str = "entertainment_insights"
+    gcp_dataset: str = "media_insights"
     gcp_credentials_file: str | None = None
 
     # --- Logging ------------------------------------------------------------

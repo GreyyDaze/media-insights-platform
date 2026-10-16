@@ -42,7 +42,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_api_settings()
     app = FastAPI(
-        title="Entertainment Insights API",
+        title="Media Insights Platform API",
         version=__version__,
         summary="Read-only analytical API over entertainment data with NL->SQL.",
         lifespan=lifespan,

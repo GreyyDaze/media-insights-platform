@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- Entertainment Insights Dashboard - PostgreSQL schema (serving layer)
+-- Media Insights Platform - PostgreSQL schema (serving layer)
 --
 -- Normalized model. The analytical dashboard reads from materialized views
 -- built on top of these tables (added in Phase 2). Idempotent: safe to re-run.

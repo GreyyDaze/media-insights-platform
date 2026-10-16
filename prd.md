@@ -1,4 +1,4 @@
-# PRD: Entertainment Insights Dashboard MVP
+# PRD: Media Insights Platform MVP
 
 ## One-Line Definition
 
@@ -271,7 +271,7 @@ That's more SQL depth than most candidates with "3+ years SQL" can show.
 
 ```
 ┌────────────────────────────────────────────────────┐
-│  🎬 Entertainment Insights Dashboard    [AI Ask ▾] │
+│  🎬 Media Insights Platform            [AI Ask ▾] │
 ├────────────┬───────────────────────────────────────┤
 │            │                                       │
 │  FILTERS   │   ROW 1: 3 KPI cards                 │
@@ -492,7 +492,7 @@ The README is not an afterthought. It's the first thing a hiring manager reads.
 
 
 ```markdown
-# 🎬 Entertainment Insights Dashboard
+# 🎬 Media Insights Platform
 
 
 Interactive analytics dashboard over 2M+ entertainment industry records
