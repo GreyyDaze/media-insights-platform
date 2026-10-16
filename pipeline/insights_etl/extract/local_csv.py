@@ -1,0 +1,43 @@
+"""Read raw CSVs that already sit in ``DATA_RAW_DIR``.
+
+This is the canonical offline path: the operator (or the Kaggle extractor)
+drops the TMDB CSVs into ``data/raw`` and this extractor picks them up.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import pandas as pd
+
+from ..config import Settings
+from .base import RawData
+
+log = logging.getLogger(__name__)
+
+
+class LocalCsvExtractor:
+    name = "local"
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    def extract(self) -> RawData:
+        movies_path = self.settings.movies_csv_path
+        if not movies_path.exists():
+            raise FileNotFoundError(
+                f"Movies CSV not found at {movies_path}. "
+                f"Place the dataset there or set ETL_SOURCE=synthetic."
+            )
+        log.info("Reading movies CSV: %s", movies_path)
+        movies = pd.read_csv(movies_path, low_memory=False)
+
+        credits = None
+        credits_path = self.settings.credits_csv_path
+        if credits_path.exists():
+            log.info("Reading credits CSV: %s", credits_path)
+            credits = pd.read_csv(credits_path, low_memory=False)
+        else:
+            log.warning("Credits CSV not found at %s; credits will be empty.", credits_path)
+
+        return RawData(source=self.name, movies=movies, credits=credits)

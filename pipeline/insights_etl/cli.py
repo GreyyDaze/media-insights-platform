@@ -1,0 +1,133 @@
+"""Command-line interface for the ETL pipeline.
+
+Usage:
+    python -m insights_etl run --source synthetic --target postgres
+    python -m insights_etl run                 # uses .env / auto-detection
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+from pathlib import Path
+
+from .config import LoadTarget, Settings, SourceKind, get_settings
+from .extract import build_extractor
+from .extract.base import RawData
+from .load import load_bigquery, load_postgres
+from .logging_setup import configure_logging
+from .transform import NormalizedData, normalize
+
+log = logging.getLogger("insights_etl")
+
+
+def _apply_limit(raw: RawData, limit: int | None) -> RawData:
+    if limit is None:
+        return raw
+    raw.movies = raw.movies.head(limit)
+    keep = set(raw.movies["id"].tolist()) if "id" in raw.movies.columns else set()
+    if raw.credits is not None and "movie_id" in raw.credits.columns:
+        raw.credits = raw.credits[raw.credits["movie_id"].isin(keep)]
+    if raw.ratings_daily is not None and "title_id" in raw.ratings_daily.columns:
+        raw.ratings_daily = raw.ratings_daily[raw.ratings_daily["title_id"].isin(keep)]
+    return raw
+
+
+def _save_parquet(data: NormalizedData, out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, frame in data.tables.items():
+        path = out_dir / f"{name}.parquet"
+        frame.to_parquet(path, index=False)
+    log.info("Wrote normalized parquet snapshots to %s", out_dir)
+
+
+def _print_summary(data: NormalizedData, counts: dict[str, dict[str, int]]) -> None:
+    report = data.report
+    print("\n=== ETL summary =========================================")
+    print(f"  source                : {report.source}")
+    print(f"  raw movie rows        : {report.raw_movies:,}")
+    print(f"  raw credit rows       : {report.raw_credits:,}")
+    print(f"  dropped (missing id)  : {report.dropped_missing_id:,}")
+    print(f"  dropped (bad genres)  : {report.dropped_bad_json:,}")
+    print(f"  deduped titles        : {report.deduped_titles:,}")
+    print("  --------------------------------------------------------")
+    for table, frame in data.tables.items():
+        n = len(frame)
+        loaded = counts.get("postgres", {}).get(table)
+        bigquery = counts.get("bigquery", {}).get(table)
+        suffix = ""
+        if loaded is not None:
+            suffix += f"  pg={loaded:,}"
+        if bigquery is not None:
+            suffix += f"  bq={bigquery:,}"
+        print(f"  {table:<14} rows       : {n:>10,}{suffix}")
+    if report.notes:
+        print("  notes                 : " + "; ".join(report.notes))
+    print("=========================================================\n")
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    settings: Settings = get_settings()
+    if args.source:
+        settings = settings.model_copy(update={"etl_source": SourceKind(args.source)})
+
+    # If we know the generator will be used, cap it so --limit actually saves work.
+    will_generate = settings.etl_source is SourceKind.SYNTHETIC or (
+        settings.etl_source is SourceKind.AUTO
+        and not settings.movies_csv_path.exists()
+        and not settings.has_kaggle_credentials
+    )
+    if args.limit and will_generate:
+        settings = settings.model_copy(
+            update={"synthetic_titles": min(settings.synthetic_titles, args.limit)}
+        )
+
+    configure_logging(settings.log_level, settings.log_format)
+
+    raw = build_extractor(settings).extract()
+    raw = _apply_limit(raw, args.limit)
+
+    data = normalize(raw)
+
+    if args.save_parquet:
+        _save_parquet(data, settings.data_processed_dir)
+
+    target = LoadTarget(args.target)
+    counts: dict[str, dict[str, int]] = {}
+    if target in (LoadTarget.POSTGRES, LoadTarget.BOTH):
+        ddl_path = Path(args.ddl) if args.ddl else None
+        counts["postgres"] = load_postgres(data, settings, ddl_path)
+    if target in (LoadTarget.BIGQUERY, LoadTarget.BOTH):
+        counts["bigquery"] = load_bigquery(data, settings)
+
+    _print_summary(data, counts)
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="insights-etl", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    run = sub.add_parser("run", help="Extract -> transform -> load.")
+    run.add_argument("--source", choices=[s.value for s in SourceKind], default=None)
+    run.add_argument(
+        "--target",
+        choices=[t.value for t in LoadTarget],
+        default=LoadTarget.BOTH.value,
+    )
+    run.add_argument("--limit", type=int, default=None, help="Only process the first N titles.")
+    run.add_argument("--ddl", default=None, help="Path to a custom Postgres DDL file.")
+    run.add_argument("--save-parquet", dest="save_parquet", action="store_true", default=True)
+    run.add_argument("--no-save-parquet", dest="save_parquet", action="store_false")
+    run.set_defaults(func=cmd_run)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
