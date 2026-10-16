@@ -1,0 +1,104 @@
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+
+import type { Filters } from "@/state/filters";
+import { apiGet, type QueryParams } from "./client";
+import type { DataSet, Overview } from "./types";
+
+interface QueryOptions {
+  /** Gate fetching (e.g. until a lazy section scrolls into view). */
+  enabled?: boolean;
+}
+
+function filterParams(filters: Filters, options: { years?: boolean } = {}): QueryParams {
+  const params: QueryParams = {};
+  if (filters.genres.length > 0) params.genre = filters.genres;
+  if (options.years) {
+    params.year_from = filters.yearFrom;
+    params.year_to = filters.yearTo;
+  }
+  return params;
+}
+
+const STALE_TIME = 5 * 60 * 1000;
+
+export const queryKeys = {
+  overview: ["overview"] as const,
+  genreRoi: (params: QueryParams) => ["genre-roi", params] as const,
+  marketShare: (params: QueryParams) => ["market-share", params] as const,
+  revenueGrowth: (params: QueryParams) => ["revenue-growth", params] as const,
+  seasonal: ["seasonal"] as const,
+  budgetCohorts: ["budget-cohorts"] as const,
+  topTitles: (params: QueryParams) => ["top-titles", params] as const,
+};
+
+export function useOverview(): UseQueryResult<Overview> {
+  return useQuery({
+    queryKey: queryKeys.overview,
+    queryFn: () => apiGet<Overview>("/api/overview"),
+    staleTime: STALE_TIME,
+  });
+}
+
+export function useGenreRoi(
+  filters: Filters,
+  options: QueryOptions = {},
+): UseQueryResult<DataSet> {
+  const params = filterParams(filters, { years: true });
+  return useQuery({
+    queryKey: queryKeys.genreRoi(params),
+    queryFn: () => apiGet<DataSet>("/api/trends/genre-roi", params),
+    staleTime: STALE_TIME,
+    enabled: options.enabled ?? true,
+  });
+}
+
+export function useMarketShare(
+  filters: Filters,
+  options: QueryOptions = {},
+): UseQueryResult<DataSet> {
+  const params = filterParams(filters, { years: true });
+  return useQuery({
+    queryKey: queryKeys.marketShare(params),
+    queryFn: () => apiGet<DataSet>("/api/trends/market-share", params),
+    staleTime: STALE_TIME,
+    enabled: options.enabled ?? true,
+  });
+}
+
+export function useSeasonal(
+  filters: Filters,
+  options: QueryOptions = {},
+): UseQueryResult<DataSet> {
+  return useQuery({
+    queryKey: [...queryKeys.seasonal, filters],
+    queryFn: () => apiGet<DataSet>("/api/trends/seasonal"),
+    staleTime: STALE_TIME,
+    enabled: options.enabled ?? true,
+  });
+}
+
+export function useBudgetCohorts(
+  filters: Filters,
+  options: QueryOptions = {},
+): UseQueryResult<DataSet> {
+  return useQuery({
+    queryKey: [...queryKeys.budgetCohorts, filters],
+    queryFn: () => apiGet<DataSet>("/api/overview/budget-cohorts"),
+    staleTime: STALE_TIME,
+    enabled: options.enabled ?? true,
+  });
+}
+
+export function useTopTitles(
+  filters: Filters,
+  limit = 100,
+  options: QueryOptions = {},
+): UseQueryResult<DataSet> {
+  const params: QueryParams = { ...filterParams(filters, { years: true }), limit };
+  return useQuery({
+    queryKey: queryKeys.topTitles(params),
+    queryFn: () => apiGet<DataSet>("/api/top-items/titles", params),
+    staleTime: STALE_TIME,
+    enabled: options.enabled ?? true,
+  });
+}

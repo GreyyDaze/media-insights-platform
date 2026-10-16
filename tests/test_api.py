@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from insights_api.cache import MemoryCache
 from insights_api.deps import get_engine, get_generator, get_summarizer
 from insights_api.main import create_app
 from insights_etl.analytics import create_materialized_views
@@ -59,6 +60,7 @@ def api():
     app.dependency_overrides[get_summarizer] = lambda: stub
 
     with TestClient(app) as client:
+        app.state.cache = MemoryCache()
         yield SimpleNamespace(client=client, app=app, engine=engine)
 
 
@@ -127,8 +129,25 @@ def test_ask_rejects_malicious_sql(api):
         api.app.dependency_overrides[get_summarizer] = lambda: stub
 
 
+def test_multigenre_and_year_range_filters(api):
+    body = api.client.get(
+        "/api/trends/genre-roi",
+        params=[
+            ("genre", "Drama"),
+            ("genre", "Comedy"),
+            ("year_from", 2000),
+            ("year_to", 2010),
+        ],
+    ).json()
+    genres = {row[0] for row in body["rows"]}
+    years = {row[1] for row in body["rows"]}
+    assert genres <= {"Drama", "Comedy"}
+    assert years and all(2000 <= year <= 2010 for year in years)
+
+
 def test_responses_are_cached(api):
-    first = api.client.get("/api/trends/market-share", params={"year": 2024}).json()
-    second = api.client.get("/api/trends/market-share", params={"year": 2024}).json()
+    params = [("genre", "Drama")]
+    first = api.client.get("/api/trends/market-share", params=params).json()
+    second = api.client.get("/api/trends/market-share", params=params).json()
     assert first.get("cached") is False
     assert second["cached"] is True

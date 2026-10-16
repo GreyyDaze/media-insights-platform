@@ -2,7 +2,7 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: help setup db-up db-down load-data load-data-synthetic mv refresh explain api test lint clean
+.PHONY: help setup db-up db-down load-data load-data-synthetic mv refresh explain api frontend frontend-test frontend-build test lint clean
 
 help:
 	@echo "Targets:"
@@ -15,7 +15,10 @@ help:
 	@echo "  refresh               Refresh analytical materialized views"
 	@echo "  explain               EXPLAIN ANALYZE each analytical view"
 	@echo "  api                   Run the FastAPI service (uvicorn, reload)"
-	@echo "  test                  Run the test suite"
+	@echo "  frontend              Run the dashboard dev server (Vite)"
+	@echo "  frontend-test         Run the frontend test suite (Vitest)"
+	@echo "  frontend-build        Type-check and build the dashboard"
+	@echo "  test                  Run the backend test suite"
 	@echo "  lint                  Run ruff"
 	@echo "  clean                 Remove caches and built artifacts"
 
@@ -47,6 +50,15 @@ explain:
 
 api:
 	$(BIN)/uvicorn insights_api.main:app --host 0.0.0.0 --port 8000 --reload
+
+frontend:
+	cd frontend && npm run dev
+
+frontend-test:
+	cd frontend && npm run test
+
+frontend-build:
+	cd frontend && npm run build
 
 test:
 	$(BIN)/python -m pytest

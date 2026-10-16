@@ -1,0 +1,71 @@
+import type { ReactNode } from "react";
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+
+import type { DataSet } from "@/api/types";
+import { toRecords } from "@/api/transform";
+import { colorFor } from "@/lib/palette";
+import { pivotSeries } from "@/lib/series";
+import { ChartCard } from "../ChartCard";
+
+interface GenreROIChartProps {
+  dataset?: DataSet;
+  isLoading?: boolean;
+  error?: string | null;
+}
+
+/** Top genres' median ROI by release year (line chart). */
+export function GenreROIChart({
+  dataset,
+  isLoading = false,
+  error = null,
+}: GenreROIChartProps): ReactNode {
+  const { data, groups } = pivotSeries(toRecords(dataset), {
+    xKey: "release_year",
+    groupKey: "genre",
+    valueKey: "median_roi",
+    maxGroups: 6,
+  });
+
+  return (
+    <ChartCard
+      title="Genre ROI over time"
+      subtitle="Median ROI (revenue ÷ budget) for the top genres"
+      isLoading={isLoading}
+      error={error}
+      isEmpty={data.length === 0}
+    >
+      <ResponsiveContainer width="100%" height={300}>
+        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#243049" />
+          <XAxis dataKey="x" stroke="#8ea0c0" tick={{ fontSize: 12 }} />
+          <YAxis stroke="#8ea0c0" tick={{ fontSize: 12 }} width={48} />
+          <Tooltip
+            contentStyle={{ background: "#0f1626", border: "1px solid #243049" }}
+            labelStyle={{ color: "#c7d4ea" }}
+          />
+          <Legend />
+          {groups.map((group, index) => (
+            <Line
+              key={group}
+              type="monotone"
+              dataKey={group}
+              stroke={colorFor(index)}
+              strokeWidth={2}
+              dot={false}
+              connectNulls
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </ChartCard>
+  );
+}

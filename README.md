@@ -4,10 +4,11 @@ Read-only analytical dashboard over public entertainment data, with
 AI-assisted natural-language querying. See [prd.md](./prd.md) for the full
 product spec and [build-plan.md](./build-plan.md) for the phased plan.
 
-> **Status:** Phases 1–3 complete — data foundation, analytical SQL layer
-> (8 materialized views), and the read-only FastAPI service with Redis caching
-> and a guard-railed natural-language → SQL assistant. The frontend lands in a
-> later phase.
+> **Status:** Phases 1–4 complete — data foundation, analytical SQL layer
+> (8 materialized views), the read-only FastAPI service with Redis caching and
+> a guard-railed natural-language → SQL assistant, and the React + TypeScript
+> dashboard (filters, KPIs, charts, virtualized table). The AI ask panel lands
+> in a later phase.
 
 ## Repository layout
 
@@ -17,13 +18,15 @@ entertainment-insights-dashboard/
 │   └── insights_etl/
 ├── backend/             # FastAPI service (insights_api)
 │   └── insights_api/
+├── frontend/            # React + TypeScript dashboard (Vite)
+│   └── src/
 ├── sql/
 │   ├── ddl/             # Postgres base schema
 │   └── mv/              # 8 analytical materialized views
 ├── docs/                # data model + SQL notes
-├── tests/               # pytest suite
-├── docker-compose.yml   # local Postgres + Redis
-├── Makefile             # setup / db-up / load-data / mv / api / test / lint
+├── tests/               # pytest suite (backend)
+├── docker-compose.yml   # local Postgres + Redis + API
+├── Makefile             # setup / db-up / load-data / mv / api / frontend / test
 └── .env.example         # all configuration knobs
 ```
 
@@ -100,6 +103,29 @@ Without an LLM key the assistant falls back to a deterministic rule-based
 generator; set `OPENAI_API_KEY` to use a hosted model instead. Configuration
 lives in `.env` (`API_*`, `OPENAI_*`).
 
+## Dashboard (frontend)
+
+The React + TypeScript dashboard (Vite, TanStack Query, Recharts) renders the
+API: KPI cards, a filter sidebar, four charts, and a virtualized top-titles
+table. Filter state lives in `App` and is part of every query key, so changing a
+filter refetches the visible panels. Charts below the fold mount — and only then
+fetch — when scrolled into view (`IntersectionObserver`).
+
+```bash
+cd frontend
+cp .env.example .env      # optional: point VITE_API_BASE_URL at another host
+npm install
+npm run dev               # http://localhost:5173  (API expected on :8000)
+
+npm run test              # Vitest
+npm run build             # type-check + production build
+```
+
+Note: `/api/overview`, the seasonality and budget-cohort views are global
+aggregates, so their payload does not change with the genre/year filters (they
+refetch for consistency); genre ROI, market share and the titles table are fully
+cross-filtered.
+
 ## Configuration
 
 All settings come from environment variables / `.env` — see
@@ -125,10 +151,14 @@ Set `GCP_PROJECT` (and either `GCP_CREDENTIALS_FILE` or
 ## Tests & lint
 
 ```bash
-make test     # unit tests (DB/API integration tests auto-skip)
+make test     # backend unit tests (DB/API integration tests auto-skip)
 make lint     # ruff
 
-# Full suite incl. Postgres- and API-backed tests:
+# Full backend suite incl. Postgres- and API-backed tests:
 IT_DATABASE_URL="postgresql+psycopg2://insights:insights@localhost:5432/insights" \
   .venv/bin/python -m pytest
+
+# Frontend:
+make frontend-test   # Vitest
+make frontend-build  # tsc + vite build
 ```

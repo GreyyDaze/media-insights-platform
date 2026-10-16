@@ -42,8 +42,11 @@ def get_view(
     engine: Engine,
     name: str,
     filters: dict[str, Any] | None = None,
+    ranges: dict[str, tuple[Any | None, Any | None]] | None = None,
     limit: int | None = None,
     order_by: str | None = None,
 ) -> dict[str, Any]:
-    frame = query_view(engine, name, filters=filters, limit=limit, order_by=order_by)
+    frame = query_view(
+        engine, name, filters=filters, ranges=ranges, limit=limit, order_by=order_by
+    )
     return _dataset(frame)

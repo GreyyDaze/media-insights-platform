@@ -36,15 +36,28 @@ def _view_response(
     engine: Engine,
     name: str,
     filters: dict[str, Any] | None = None,
+    ranges: dict[str, tuple[Any | None, Any | None]] | None = None,
     limit: int | None = None,
     order_by: str | None = None,
 ) -> DataSet:
-    clean = {key: value for key, value in (filters or {}).items() if value is not None}
-    params = {"view": name, **clean, "limit": limit, "order_by": order_by}
+    clean = {key: value for key, value in (filters or {}).items() if value not in (None, [], ())}
+    clean_ranges = {
+        key: bounds
+        for key, bounds in (ranges or {}).items()
+        if bounds and any(bound is not None for bound in bounds)
+    }
+    params = {"view": name, **clean, "ranges": clean_ranges, "limit": limit, "order_by": order_by}
     data, cached = _cached(
         request,
         params,
-        lambda: get_view(engine, name, filters=clean or None, limit=limit, order_by=order_by),
+        lambda: get_view(
+            engine,
+            name,
+            filters=clean or None,
+            ranges=clean_ranges or None,
+            limit=limit,
+            order_by=order_by,
+        ),
     )
     return DataSet(**data, cached=cached)
 
@@ -68,19 +81,26 @@ def franchise_vs_standalone(request: Request, engine: Engine = Depends(get_engin
 @router.get("/trends/genre-roi", response_model=DataSet)
 def genre_roi(
     request: Request,
-    year: int | None = Query(default=None, ge=1900, le=2100),
-    genre: str | None = None,
+    genre: list[str] | None = Query(default=None, description="Repeat for multiple genres"),
+    year_from: int | None = Query(default=None, ge=1900, le=2100),
+    year_to: int | None = Query(default=None, ge=1900, le=2100),
     limit: int | None = Query(default=None, ge=1, le=1000),
     engine: Engine = Depends(get_engine),
 ) -> DataSet:
-    filters = {"release_year": year, "genre": genre}
-    return _view_response(request, engine, "mv_genre_roi", filters=filters, limit=limit)
+    return _view_response(
+        request,
+        engine,
+        "mv_genre_roi",
+        filters={"genre": genre},
+        ranges={"release_year": (year_from, year_to)},
+        limit=limit,
+    )
 
 
 @router.get("/trends/revenue-growth", response_model=DataSet)
 def revenue_growth(
     request: Request,
-    genre: str | None = None,
+    genre: list[str] | None = Query(default=None),
     limit: int | None = Query(default=None, ge=1, le=5000),
     engine: Engine = Depends(get_engine),
 ) -> DataSet:
@@ -92,12 +112,17 @@ def revenue_growth(
 @router.get("/trends/market-share", response_model=DataSet)
 def market_share(
     request: Request,
-    year: int | None = Query(default=None, ge=1900, le=2100),
-    genre: str | None = None,
+    genre: list[str] | None = Query(default=None),
+    year_from: int | None = Query(default=None, ge=1900, le=2100),
+    year_to: int | None = Query(default=None, ge=1900, le=2100),
     engine: Engine = Depends(get_engine),
 ) -> DataSet:
     return _view_response(
-        request, engine, "mv_market_share", filters={"year": year, "genre": genre}
+        request,
+        engine,
+        "mv_market_share",
+        filters={"genre": genre},
+        ranges={"year": (year_from, year_to)},
     )
 
 
@@ -113,11 +138,20 @@ def seasonal(
 @router.get("/top-items/titles", response_model=DataSet)
 def top_titles(
     request: Request,
-    genre: str | None = None,
-    limit: int | None = Query(default=20, ge=1, le=500),
+    genre: list[str] | None = Query(default=None),
+    year_from: int | None = Query(default=None, ge=1900, le=2100),
+    year_to: int | None = Query(default=None, ge=1900, le=2100),
+    limit: int | None = Query(default=100, ge=1, le=500),
     engine: Engine = Depends(get_engine),
 ) -> DataSet:
-    return _view_response(request, engine, "mv_top_titles", filters={"genre": genre}, limit=limit)
+    return _view_response(
+        request,
+        engine,
+        "mv_top_titles",
+        filters={"genre": genre},
+        ranges={"release_year": (year_from, year_to)},
+        limit=limit,
+    )
 
 
 @router.get("/drill-down/director", response_model=DataSet)

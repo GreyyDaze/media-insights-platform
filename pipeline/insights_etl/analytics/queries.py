@@ -160,13 +160,15 @@ def query_view(
     engine: Engine,
     name: str,
     filters: dict[str, object] | None = None,
+    ranges: dict[str, tuple[object | None, object | None]] | None = None,
     limit: int | None = None,
     order_by: str | None = None,
 ) -> pd.DataFrame:
     """Run a read-only query against a registered view.
 
     Values in ``filters`` are bound as parameters; only whitelisted columns are
-    accepted. Lists become ``= ANY(:p)`` predicates.
+    accepted. Lists become ``= ANY(:p)`` predicates. ``ranges`` maps a column to
+    an inclusive ``(low, high)`` tuple; either bound may be ``None``.
     """
     spec = get_view(name)
     clauses: list[str] = []
@@ -184,6 +186,19 @@ def query_view(
         else:
             clauses.append(f'"{key}" = :{param}')
         params[param] = value
+
+    for key, (low, high) in (ranges or {}).items():
+        if key not in spec.filter_columns:
+            raise ValueError(
+                f"{key!r} is not a filterable column for {spec.name}. "
+                f"Allowed: {spec.filter_columns}"
+            )
+        if low is not None:
+            clauses.append(f'"{key}" >= :{key}_lo')
+            params[f"{key}_lo"] = low
+        if high is not None:
+            clauses.append(f'"{key}" <= :{key}_hi')
+            params[f"{key}_hi"] = high
 
     resolved_order = order_by if order_by is not None else spec.order_by
     order_sql = _validate_order_by(resolved_order, spec.columns) if resolved_order else ""
