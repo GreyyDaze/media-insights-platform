@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/components/Icon";
-import { parseYear } from "@/lib/dates";
+import { DateRangeFilter } from "@/components/DateRangeFilter";
 import {
   activeFilterCount,
   resetFilters,
@@ -26,7 +26,13 @@ export function FilterBar({ filters, onChange }: FilterBarProps): ReactNode {
     <section className="filterbar" aria-label="Filters">
       <div className="filterbar__row">
         <GenreSelect filters={filters} onChange={onChange} />
-        <YearRange filters={filters} onChange={onChange} />
+        <DateRangeFilter
+          from={filters.yearFrom}
+          to={filters.yearTo}
+          min={YEAR_MIN}
+          max={YEAR_MAX}
+          onChange={(from, to) => onChange(setYearRange(filters, from, to))}
+        />
         <button
           type="button"
           className="filterbar__clear"
@@ -149,70 +155,6 @@ function GenreSelect({ filters, onChange }: FilterBarProps): ReactNode {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function YearRange({ filters, onChange }: FilterBarProps): ReactNode {
-  const [draft, setDraft] = useState({
-    from: String(filters.yearFrom),
-    to: String(filters.yearTo),
-  });
-
-  const filtersRef = useRef(filters);
-  filtersRef.current = filters;
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-
-  useEffect(() => {
-    setDraft({ from: String(filters.yearFrom), to: String(filters.yearTo) });
-  }, [filters.yearFrom, filters.yearTo]);
-
-  useEffect(() => {
-    const from = parseYear(draft.from);
-    const to = parseYear(draft.to);
-    if (from === null || to === null) return;
-    if (from === filtersRef.current.yearFrom && to === filtersRef.current.yearTo) return;
-    const timer = setTimeout(() => {
-      onChangeRef.current(setYearRange(filtersRef.current, from, to));
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [draft]);
-
-  const commit = () => {
-    const from = parseYear(draft.from);
-    const to = parseYear(draft.to);
-    if (from === null || to === null) return;
-    onChange(setYearRange(filters, from, to));
-  };
-
-  const field = (key: "from" | "to", label: string) => (
-    <input
-      type="number"
-      inputMode="numeric"
-      className="yearrange__input"
-      min={YEAR_MIN}
-      max={YEAR_MAX}
-      aria-label={`${label} year`}
-      value={draft[key]}
-      onChange={(event) => setDraft((prev) => ({ ...prev, [key]: event.target.value }))}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") commit();
-      }}
-    />
-  );
-
-  return (
-    <div className="yearrange">
-      <span className="yearrange__label">Release year</span>
-      <div className="yearrange__fields">
-        {field("from", "From")}
-        <span className="yearrange__dash" aria-hidden="true">
-          –
-        </span>
-        {field("to", "To")}
-      </div>
     </div>
   );
 }

@@ -565,45 +565,108 @@ body {
   cursor: default;
 }
 
-/* ---- Year range ---- */
-.yearrange {
+/* ---- Date range picker ---- */
+.daterange {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.yearrange__label {
+.daterange__label {
   color: var(--muted);
   font-size: var(--fs-label-sm);
   font-weight: 500;
 }
 
-.yearrange__fields {
-  display: flex;
+.daterange__trigger {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.yearrange__input {
-  width: 74px;
+  gap: 8px;
   background: var(--secondary);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
   color: var(--on-surface);
-  padding: 8px 10px;
+  border-radius: var(--r-md);
+  padding: 8px 12px;
   font-family: inherit;
   font-size: var(--fs-body-sm);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
 }
 
-.yearrange__input:focus {
-  outline: none;
+.daterange__trigger:hover {
+  background: #303030;
+}
+
+.daterange__trigger[aria-expanded="true"] {
   border-color: var(--on-surface);
-  box-shadow: var(--ring);
 }
 
-.yearrange__dash {
+.daterange__caret {
+  display: inline-flex;
   color: var(--muted);
+}
+
+.daterange__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  padding: var(--sp-sm);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.daterange__menu .rdp-root {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: var(--secondary);
+  --rdp-today-color: var(--tertiary);
+  --rdp-selected-border: 2px solid var(--primary);
+  --rdp-day-height: 34px;
+  --rdp-day-width: 34px;
+  --rdp-day_button-height: 32px;
+  --rdp-day_button-width: 32px;
+  --rdp-day_button-border-radius: var(--r-md);
+  --rdp-months-gap: 0;
+  --rdp-nav_button-height: 28px;
+  --rdp-nav_button-width: 28px;
+  --rdp-nav-height: 32px;
+  --rdp-range_middle-background-color: var(--secondary);
+  --rdp-range_middle-color: var(--on-surface);
+  --rdp-range_start-color: var(--primary-contrast);
+  --rdp-range_end-color: var(--primary-contrast);
+  --rdp-range_start-date-background-color: var(--primary);
+  --rdp-range_end-date-background-color: var(--primary);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body-sm);
+}
+
+.daterange__menu .rdp-month_caption {
+  font-size: var(--fs-body-sm);
+  font-weight: 500;
+  height: 32px;
+}
+
+.daterange__menu .rdp-caption_label,
+.daterange__menu .rdp-dropdown_root {
+  color: var(--on-surface);
+}
+
+.daterange__menu .rdp-selected {
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.daterange__menu .rdp-day_button:hover:not(:disabled) {
+  background: #303030;
+}
+
+.daterange__menu .rdp-chevron {
+  fill: var(--muted);
 }
 
 /* ---- KPI ---- */

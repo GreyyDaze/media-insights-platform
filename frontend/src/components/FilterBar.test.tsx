@@ -30,14 +30,14 @@ describe("FilterBar", () => {
     expect(screen.queryByLabelText("Comedy")).not.toBeInTheDocument();
   });
 
-  it("updates the year range as the user types", async () => {
+  it("opens the release-year range calendar", async () => {
     render(<Harness />);
 
-    const from = screen.getByLabelText("From year");
-    await userEvent.clear(from);
-    await userEvent.type(from, "2005");
-    await userEvent.tab();
-    expect(from).toHaveValue(2005);
+    const trigger = screen.getByRole("button", { name: /release year/i });
+    expect(trigger).toHaveTextContent("1950 – 2024");
+
+    await userEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: /release date range/i })).toBeInTheDocument();
   });
 
   it("shows removable tokens and clears everything", async () => {
