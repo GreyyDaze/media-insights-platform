@@ -22,7 +22,7 @@ media-insights-platform/
 ├── sql/
 │   ├── ddl/             # Postgres base schema
 │   └── mv/              # 8 analytical materialized views
-├── docs/                # PRD, build plan, data model, SQL notes
+├── docs/                # PRD, build plan, data model, SQL notes, setup guides
 ├── tests/               # pytest suite
 ├── .github/workflows/   # CI + per-service deploy pipelines
 ├── docker-compose.yml   # local dev: Postgres + Redis + API
@@ -31,6 +31,9 @@ media-insights-platform/
 ```
 
 ## Quick start
+
+Step-by-step guides: **[local setup](./docs/local-setup.md)** ·
+**[cloud setup](./docs/cloud-setup.md)**.
 
 ```bash
 make setup                # create .venv and install the package + dev deps
