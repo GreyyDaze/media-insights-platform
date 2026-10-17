@@ -4,11 +4,12 @@ Read-only analytical dashboard over public entertainment data, with
 AI-assisted natural-language querying. See [docs/prd.md](./docs/prd.md) for the full
 product spec and [docs/build-plan.md](./docs/build-plan.md) for the phased plan.
 
-> **Status:** Phases 1–6 complete — data foundation, analytical SQL layer
+> **Status:** Phases 1–8 complete — data foundation, analytical SQL layer
 > (8 materialized views), the read-only FastAPI service with Redis caching,
 > the React + TypeScript dashboard (filters, KPIs, charts, virtualized table),
-> the AI "Ask" panel (NL → validated SQL → chart + summary + confidence), and
-> real-data ingestion (Kaggle bulk seed + incremental TMDB API sync).
+> real-data ingestion (Kaggle bulk seed + incremental TMDB API sync), and the
+> grounded AI "Ask" pipeline (semantic layer + RAG over schema + structured
+> output + guardrails + deterministic confidence).
 
 ## Repository layout
 
@@ -152,17 +153,28 @@ cross-filtered.
 
 Type a plain-English question and the panel shows the generated **SQL** (read-only,
 syntax-highlighted), a **chart chosen from the result shape** (line for temporal
-x-axes, bar for categories, table otherwise), a **grounded summary**, and a
-**confidence badge** (high / medium / low). Blocked queries render a rejection
-state with the validator's reason and execute nothing. A governance notice
-states the guardrails: SELECT-only, allow-listed tables/columns, enforced row
-limit, and a read-only transaction.
+x-axes, bar for categories, table otherwise), a **grounded summary**, the
+**assumptions** the assistant made, and a **confidence badge** (high / medium /
+low). Blocked queries render a rejection state with the validator's reason and
+execute nothing. A governance notice states the guardrails: SELECT-only,
+allow-listed tables/columns, enforced row limit, and a read-only transaction.
+
+The LLM is a **translator and presenter, never the oracle** — the database
+answers every question. A deterministic semantic layer resolves business terms
+("best ROI", "low-budget") before the model sees them, retrieval adds only
+relevant schema/glossary/examples (RAG over metadata, not the data), the model's
+reply must be strict JSON, and the confidence score is computed from the query
+itself. See [docs/ai-architecture.md](./docs/ai-architecture.md).
 
 ```bash
 curl -X POST localhost:8000/api/ask \
   -H 'Content-Type: application/json' \
   -d '{"question":"which genres have the best roi"}'
 ```
+
+Register the optional RAG backends with env vars (defaults are offline and free):
+`NL2SQL_RAG_ENABLED`, `NL2SQL_RETRIEVAL_BACKEND` (`memory` | `pgvector`),
+`NL2SQL_EMBEDDING_BACKEND` (`hashing` | `fastembed`), `NL2SQL_RETRIEVAL_K`.
 
 ## Configuration
 

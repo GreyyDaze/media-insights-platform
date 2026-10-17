@@ -1200,6 +1200,33 @@ body {
   margin: 10px 0 0;
 }
 
+.ask__assumptions {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-sm);
+  margin-top: var(--sp-sm);
+  background: var(--surface);
+}
+
+.ask__assumptions-title {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: var(--fs-label-sm);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.ask__assumptions-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: var(--fs-body-sm);
+}
+
+.ask__assumptions-list li {
+  margin: 2px 0;
+}
+
 .result-table {
   overflow-x: auto;
   margin-bottom: var(--sp-sm);

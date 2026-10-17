@@ -148,7 +148,7 @@ produces zero duplicates; scheduled workflow runs green.
 
 ---
 
-## Phase 8 — AI Engineering: Grounded NL→SQL
+## Phase 8 — AI Engineering: Grounded NL→SQL  ✅ done
 
 **Goal:** Rebuild `/api/ask` from "call an LLM" into a trustworthy AI-engineering
 pipeline. **The LLM never answers the question — the database does.** The model

@@ -1,8 +1,9 @@
 """LLM clients for the NL->SQL assistant.
 
-Two interchangeable implementations of the same two small interfaces:
+Two interchangeable implementations of the same small interfaces:
 
-* :class:`OpenAIChatClient` - calls an OpenAI-compatible chat endpoint.
+* :class:`OpenAIChatClient` - calls an OpenAI-compatible chat endpoint and
+  returns a strictly-parsed :class:`GeneratedQuery`.
 * :class:`HeuristicClient`   - deterministic offline fallback used when no API
   key is configured (and by the test suite).
 
@@ -18,16 +19,21 @@ from typing import Protocol
 import httpx
 
 from ...config import ApiSettings
+from .generation import GeneratedQuery, parse_generated_query
 
 log = logging.getLogger(__name__)
 
 _SYSTEM_PROMPT = (
     "You are a careful analytics engineer. Given a Postgres warehouse schema, "
     "translate the user's question into ONE read-only SELECT statement.\n"
-    "Rules: output only SQL, no prose and no code fences. Never write to the "
-    "database. Only use tables/columns from the schema. Prefer the pre-aggregated "
-    "mv_* views when they answer the question directly.\n\n"
-    "SCHEMA:\n{schema}"
+    "Return ONLY a JSON object with exactly these keys:\n"
+    '  "sql": string (the SELECT statement),\n'
+    '  "assumptions": array of strings (interpretations you made),\n'
+    '  "chart_type": one of "line", "bar" or "table".\n'
+    "No prose and no code fences. Never write to the database. Only use "
+    "tables/columns from the schema. Prefer the pre-aggregated mv_* views when "
+    "they answer the question directly.\n\n"
+    "SCHEMA:\n{schema}\n\n{context}"
 )
 
 _SUMMARY_PROMPT = (
@@ -38,19 +44,11 @@ _SUMMARY_PROMPT = (
 
 
 class SqlGenerator(Protocol):
-    def generate_sql(self, question: str, schema: str) -> str: ...
+    def generate(self, question: str, schema: str, context: str) -> GeneratedQuery: ...
 
 
 class Summarizer(Protocol):
     def summarize(self, question: str, columns: list[str], rows: list[list]) -> str: ...
-
-
-def _strip_fences(text: str) -> str:
-    text = text.strip()
-    if text.startswith("```"):
-        text = text.split("\n", 1)[1] if "\n" in text else text
-        text = text.rsplit("```", 1)[0]
-    return text.strip().rstrip(";")
 
 
 class OpenAIChatClient:
@@ -64,8 +62,8 @@ class OpenAIChatClient:
             "Content-Type": "application/json",
         }
 
-    def _chat(self, system: str, user: str) -> str:
-        payload = {
+    def _chat(self, system: str, user: str, *, json_mode: bool = False) -> str:
+        payload: dict[str, object] = {
             "model": self._model,
             "temperature": 0,
             "messages": [
@@ -73,12 +71,16 @@ class OpenAIChatClient:
                 {"role": "user", "content": user},
             ],
         }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
         response = httpx.post(self._url, headers=self._headers, json=payload, timeout=30)
         response.raise_for_status()
         return response.json()["choices"][0]["message"]["content"]
 
-    def generate_sql(self, question: str, schema: str) -> str:
-        return _strip_fences(self._chat(_SYSTEM_PROMPT.format(schema=schema), question))
+    def generate(self, question: str, schema: str, context: str) -> GeneratedQuery:
+        system = _SYSTEM_PROMPT.format(schema=schema, context=context)
+        raw = self._chat(system, question, json_mode=True)
+        return parse_generated_query(raw)
 
     def summarize(self, question: str, columns: list[str], rows: list[list]) -> str:
         preview = rows[:10]
@@ -120,14 +122,16 @@ class HeuristicClient:
          "FROM titles ORDER BY rating DESC, vote_count DESC LIMIT 10"),
     )
 
-    def generate_sql(self, question: str, schema: str) -> str:
+    def generate(self, question: str, schema: str, context: str) -> GeneratedQuery:
         lowered = question.lower()
         for keywords, sql in self._RULES:
             if any(keyword in lowered for keyword in keywords):
-                return sql
-        return (
-            "SELECT title, release_year, rating, vote_count "
-            "FROM titles ORDER BY vote_count DESC LIMIT 10"
+                return GeneratedQuery(sql=sql)
+        return GeneratedQuery(
+            sql=(
+                "SELECT title, release_year, rating, vote_count "
+                "FROM titles ORDER BY vote_count DESC LIMIT 10"
+            )
         )
 
     def summarize(self, question: str, columns: list[str], rows: list[list]) -> str:

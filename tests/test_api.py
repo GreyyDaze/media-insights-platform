@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from insights_api.cache import MemoryCache
 from insights_api.deps import get_engine, get_generator, get_summarizer
 from insights_api.main import create_app
+from insights_api.services.nl2sql.generation import GeneratedQuery
 from insights_etl.analytics import create_materialized_views
 from insights_etl.config import Settings, SourceKind
 from insights_etl.extract.synthetic import SyntheticExtractor
@@ -33,8 +34,8 @@ class StubClient:
     def __init__(self, sql: str) -> None:
         self.sql = sql
 
-    def generate_sql(self, question: str, schema: str) -> str:
-        return self.sql
+    def generate(self, question: str, schema: str, context: str) -> GeneratedQuery:
+        return GeneratedQuery(sql=self.sql)
 
     def summarize(self, question, columns, rows) -> str:
         return f"Stub summary over {len(rows)} rows."

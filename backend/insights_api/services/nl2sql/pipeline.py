@@ -1,10 +1,16 @@
 """Orchestrates the NL->SQL assistant:
 
-    question -> generate SQL -> VALIDATE -> execute (read-only) -> summarize
-             -> confidence score
+    question
+      -> semantic layer      (business terms -> technical definitions)
+      -> retrieval (RAG)     (relevant schema/glossary/examples)
+      -> generate            (strict JSON: sql + assumptions + chart_type)
+      -> VALIDATE            (sqlglot guardrails)
+      -> execute (read-only) (the database is the source of truth)
+      -> grounded summary
+      -> deterministic confidence
 
-The validator is the trust boundary. If it rejects the SQL, nothing is executed
-and the caller gets a clear reason instead of a raw database error.
+The LLM is a translator and presenter, never the oracle. The validator is the
+trust boundary: if it rejects the SQL, nothing executes.
 """
 
 from __future__ import annotations
@@ -18,16 +24,17 @@ from sqlalchemy import Engine
 from ...config import ApiSettings
 from ...db import execute_readonly
 from .client import SqlGenerator, Summarizer
+from .confidence import LOW, score_confidence
+from .documents import render_context
+from .generation import GeneratedQuery, GenerationError
+from .retrieval import Retriever
 from .schema import schema_context
+from .semantic import normalize_question
 from .validator import validate_sql
 
 log = logging.getLogger(__name__)
 
 Executor = Callable[[str], tuple[list[str], list[list]]]
-
-_CONFIDENCE_HIGH = "high"
-_CONFIDENCE_MEDIUM = "medium"
-_CONFIDENCE_LOW = "low"
 
 
 @dataclass
@@ -37,7 +44,8 @@ class AskResult:
     columns: list[str] = field(default_factory=list)
     rows: list[list] = field(default_factory=list)
     summary: str = ""
-    confidence: str = _CONFIDENCE_LOW
+    confidence: str = LOW
+    assumptions: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     rejected: bool = False
     reason: str | None = None
@@ -47,29 +55,40 @@ class AskResult:
         return len(self.rows)
 
 
-def _score_confidence(
-    *,
-    columns: list[str],
-    tables: set[str],
-    warnings: list[str],
-    row_count: int,
-) -> str:
-    if row_count == 0:
-        return _CONFIDENCE_LOW
-    complex_query = len(columns) > 5 or len(tables) > 1
-    if warnings or complex_query:
-        return _CONFIDENCE_MEDIUM
-    return _CONFIDENCE_HIGH
+def _merge_assumptions(semantic: list[str], generated: list[str]) -> list[str]:
+    seen: set[str] = set()
+    merged: list[str] = []
+    for item in [*semantic, *generated]:
+        text = item.strip()
+        if text and text not in seen:
+            seen.add(text)
+            merged.append(text)
+    return merged
+
+
+def _build_context(question: str, retriever: Retriever | None, k: int) -> tuple[str, list[str]]:
+    """Return (prompt context, semantic assumptions) for the generator."""
+    semantic = normalize_question(question)
+    parts: list[str] = []
+    if semantic.render():
+        parts.append(semantic.render())
+    if retriever is not None:
+        docs = retriever.retrieve(question, k=k)
+        rendered = render_context(docs)
+        if rendered:
+            parts.append(rendered)
+    return "\n\n".join(parts), semantic.assumptions
 
 
 def answer_question(
     question: str,
     *,
     settings: ApiSettings,
-    engine: Engine | None = None,
     generator: SqlGenerator,
     summarizer: Summarizer | None = None,
     executor: Executor | None = None,
+    engine: Engine | None = None,
+    retriever: Retriever | None = None,
 ) -> AskResult:
     """Full pipeline for a single question. Never raises on bad SQL."""
     if executor is None:
@@ -79,22 +98,39 @@ def answer_question(
             engine, sql, settings.sql_max_rows, settings.sql_statement_timeout_ms
         )
 
-    # 1. Generate.
+    context, semantic_assumptions = _build_context(
+        question, retriever, settings.nl2sql_retrieval_k
+    )
+
+    # 1. Generate (strict structured output).
     try:
-        candidate = generator.generate_sql(question, schema_context())
+        generated: GeneratedQuery = generator.generate(question, schema_context(), context)
+    except GenerationError as exc:
+        log.info("Structured-output rejection: %s", exc)
+        return AskResult(
+            question=question,
+            sql=None,
+            confidence=LOW,
+            assumptions=semantic_assumptions,
+            rejected=True,
+            reason="The assistant returned output that did not match the required format.",
+        )
     except Exception as exc:  # pragma: no cover - network dependent
         log.warning("SQL generation failed: %s", exc)
         return AskResult(
             question=question,
             sql=None,
-            confidence=_CONFIDENCE_LOW,
+            confidence=LOW,
+            assumptions=semantic_assumptions,
             rejected=True,
             reason="The assistant could not generate a query for that question.",
         )
 
+    assumptions = _merge_assumptions(semantic_assumptions, list(generated.assumptions))
+
     # 2. Validate.
     validation = validate_sql(
-        candidate,
+        generated.sql,
         max_rows=settings.sql_max_rows,
         max_subquery_depth=settings.sql_max_subquery_depth,
     )
@@ -102,8 +138,9 @@ def answer_question(
         log.info("Rejected generated SQL: %s", validation.reason)
         return AskResult(
             question=question,
-            sql=candidate,
-            confidence=_CONFIDENCE_LOW,
+            sql=generated.sql,
+            confidence=LOW,
+            assumptions=assumptions,
             rejected=True,
             reason=validation.reason,
         )
@@ -116,7 +153,8 @@ def answer_question(
         return AskResult(
             question=question,
             sql=validation.sql,
-            confidence=_CONFIDENCE_LOW,
+            confidence=LOW,
+            assumptions=assumptions,
             warnings=validation.warnings,
             rejected=True,
             reason="The query could not be executed safely.",
@@ -133,10 +171,12 @@ def answer_question(
     if not summary:
         summary = "The query returned no rows." if not rows else f"Returned {len(rows)} rows."
 
-    confidence = _score_confidence(
+    # 5. Deterministic confidence.
+    confidence = score_confidence(
         columns=columns,
         tables=validation.tables,
-        warnings=validation.warnings,
+        modified=validation.limit_injected or bool(validation.warnings),
+        assumptions=assumptions,
         row_count=len(rows),
     )
 
@@ -147,5 +187,6 @@ def answer_question(
         rows=rows,
         summary=summary,
         confidence=confidence,
+        assumptions=assumptions,
         warnings=validation.warnings,
     )

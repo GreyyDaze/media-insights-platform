@@ -38,6 +38,7 @@ export interface AskResponse {
   row_count: number;
   summary: string;
   confidence: Confidence | string;
+  assumptions: string[];
   warnings: string[];
   rejected: boolean;
   reason: string | null;

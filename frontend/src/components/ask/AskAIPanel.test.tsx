@@ -20,6 +20,7 @@ const happy: AskResponse = {
   row_count: 2,
   summary: "Horror had the highest median ROI at 8.2×.",
   confidence: "high",
+  assumptions: [],
   warnings: [],
   rejected: false,
   reason: null,
@@ -57,6 +58,21 @@ describe("AskAIPanel", () => {
     expect(screen.getByTestId("result-chart")).toHaveAttribute("data-chart-kind", "bar");
     expect(screen.getByText(/highest median ROI/)).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Confidence: High");
+  });
+
+  it("renders the assumptions the assistant made", async () => {
+    mockAsk(
+      vi.fn().mockResolvedValue({
+        ...happy,
+        assumptions: ['Interpreted "best roi" as: highest revenue / NULLIF(budget, 0).'],
+      }),
+    );
+    render(<AskAIPanel />);
+
+    await ask("best roi genres");
+
+    expect(await screen.findByText("Assumptions")).toBeInTheDocument();
+    expect(screen.getByText(/highest revenue/)).toBeInTheDocument();
   });
 
   it("shows a rejection state and executes nothing", async () => {

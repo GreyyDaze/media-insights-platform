@@ -7,7 +7,7 @@ from sqlalchemy import Engine
 
 from .cache import Cache
 from .config import ApiSettings, get_api_settings
-from .services.nl2sql import SqlGenerator, Summarizer
+from .services.nl2sql import Retriever, SqlGenerator, Summarizer
 
 
 def get_settings() -> ApiSettings:
@@ -28,3 +28,7 @@ def get_generator(request: Request) -> SqlGenerator:
 
 def get_summarizer(request: Request) -> Summarizer:
     return request.app.state.summarizer
+
+
+def get_retriever(request: Request) -> Retriever:
+    return request.app.state.retriever

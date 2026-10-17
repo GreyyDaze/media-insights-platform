@@ -16,7 +16,7 @@ from .config import ApiSettings, get_api_settings
 from .db import build_engine
 from .errors import register_exception_handlers
 from .routers import analytics, ask, health
-from .services.nl2sql import build_client
+from .services.nl2sql import build_client, build_retriever
 
 log = logging.getLogger("insights_api")
 
@@ -33,6 +33,13 @@ async def lifespan(app: FastAPI):
     client = build_client(settings)
     app.state.generator = client
     app.state.summarizer = client
+    app.state.retriever = build_retriever(
+        enabled=settings.nl2sql_rag_enabled,
+        backend=settings.nl2sql_retrieval_backend,
+        embedding_backend=settings.nl2sql_embedding_backend,
+        dim=settings.nl2sql_embedding_dim,
+        engine=app.state.engine,
+    )
 
     log.info("API ready (database=%s)", settings.database_url.split("@")[-1])
     yield

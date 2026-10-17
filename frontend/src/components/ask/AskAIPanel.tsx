@@ -4,6 +4,7 @@ import { useAsk } from "@/api/hooks";
 import type { AskResponse } from "@/api/types";
 import { errorMessage } from "@/lib/error";
 import { ErrorState, LoadingState } from "../States";
+import { AssumptionsList } from "./AssumptionsList";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { ResultChart } from "./ResultChart";
 import { SQLDisplay } from "./SQLDisplay";
@@ -44,6 +45,7 @@ function AssistantAnswer({ result }: { result: AskResponse }): ReactNode {
       {result.sql ? <SQLDisplay sql={result.sql} /> : null}
       <ResultChart columns={result.columns} rows={result.rows} />
       <SummaryText summary={result.summary} warnings={result.warnings} />
+      <AssumptionsList assumptions={result.assumptions} />
     </>
   );
 }

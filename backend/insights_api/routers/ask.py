@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import Engine
 
 from ..config import ApiSettings
-from ..deps import get_engine, get_generator, get_settings, get_summarizer
+from ..deps import get_engine, get_generator, get_retriever, get_settings, get_summarizer
 from ..schemas import AskRequest, AskResponse
-from ..services.nl2sql import SqlGenerator, Summarizer, answer_question
+from ..services.nl2sql import Retriever, SqlGenerator, Summarizer, answer_question
 
 router = APIRouter(tags=["ask"])
 
@@ -20,6 +20,7 @@ def ask(
     settings: ApiSettings = Depends(get_settings),
     generator: SqlGenerator = Depends(get_generator),
     summarizer: Summarizer = Depends(get_summarizer),
+    retriever: Retriever = Depends(get_retriever),
 ) -> AskResponse:
     result = answer_question(
         payload.question,
@@ -27,6 +28,7 @@ def ask(
         engine=engine,
         generator=generator,
         summarizer=summarizer,
+        retriever=retriever,
     )
     return AskResponse(
         question=result.question,
@@ -36,6 +38,7 @@ def ask(
         row_count=result.row_count,
         summary=result.summary,
         confidence=result.confidence,
+        assumptions=result.assumptions,
         warnings=result.warnings,
         rejected=result.rejected,
         reason=result.reason,

@@ -44,6 +44,7 @@ class AskResponse(BaseModel):
     row_count: int = 0
     summary: str
     confidence: str
+    assumptions: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     rejected: bool = False
     reason: str | None = None

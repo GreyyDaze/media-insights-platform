@@ -41,6 +41,13 @@ class ApiSettings(BaseSettings):
     sql_max_subquery_depth: int = Field(default=2, ge=0)
     sql_statement_timeout_ms: int = Field(default=10_000, ge=1)
 
+    # --- Retrieval (RAG over schema/glossary/examples) ----------------------
+    nl2sql_rag_enabled: bool = True
+    nl2sql_retrieval_backend: str = "memory"  # memory | pgvector
+    nl2sql_embedding_backend: str = "hashing"  # hashing | fastembed
+    nl2sql_embedding_dim: int = Field(default=256, ge=8)
+    nl2sql_retrieval_k: int = Field(default=6, ge=1, le=20)
+
     # --- Logging ------------------------------------------------------------
     log_level: str = "INFO"
     log_format: LogFormat = LogFormat.CONSOLE
