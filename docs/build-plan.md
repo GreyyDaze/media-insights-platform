@@ -132,7 +132,7 @@ produces zero duplicates; scheduled workflow runs green.
 
 ---
 
-## Phase 7 — Production Readiness & Deliverables
+## Phase 7 — Production Readiness & Deliverables  ✅ done
 
 **Goal:** Ship the repo the way a hiring manager expects to receive it.
 

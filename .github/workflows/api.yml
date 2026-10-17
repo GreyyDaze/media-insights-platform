@@ -1,4 +1,4 @@
-name: Deploy API
+name: API — build & smoke
 
 on:
   push:
@@ -7,50 +7,52 @@ on:
       - "backend/**"
       - "pipeline/**"
       - "sql/**"
+      - "pyproject.toml"
+      - "backend/Dockerfile"
       - ".github/workflows/api.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "pipeline/**"
+      - "sql/**"
+      - "pyproject.toml"
+      - "backend/Dockerfile"
   workflow_dispatch:
 
 concurrency:
-  group: deploy-api
-  cancel-in-progress: false
-
-env:
-  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT }}/${{ vars.GCP_ARTIFACT_REPO }}/api
+  group: api-image-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  deploy:
-    # Skips until the GCP repo variable is configured.
-    if: ${{ vars.GCP_PROJECT != '' }}
+  image:
+    name: Build image & smoke-test /api/health
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v4
 
-      # Workload Identity Federation (keyless). For the SA-key alternative,
-      # replace this step with actions/... using a GCP_SA_KEY secret.
-      - uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - name: Build production image
+        run: docker build -f backend/Dockerfile -t insights-api:ci .
 
-      - uses: google-github-actions/setup-gcloud@v2
+      - name: Start container
+        run: docker run -d --name insights-api -p 8000:8000 insights-api:ci
 
-      - name: Build and push image
+      - name: Wait for health endpoint
         run: |
-          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
-          docker build -f backend/Dockerfile -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
-          docker push "$IMAGE:${{ github.sha }}"
-          docker push "$IMAGE:latest"
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/api/health > /tmp/health.json; then
+              cat /tmp/health.json
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check did not pass in time" >&2
+          docker logs insights-api
+          exit 1
 
-      - name: Deploy to Cloud Run
-        run: |
-          gcloud run deploy "${{ vars.CLOUD_RUN_SERVICE }}" \
-            --image "$IMAGE:${{ github.sha }}" \
-            --region "${{ vars.GCP_REGION }}" \
-            --platform managed \
-            --allow-unauthenticated \
-            --min-instances 0 \
-            --set-secrets "DATABASE_URL=DATABASE_URL:latest,REDIS_URL=REDIS_URL:latest,OPENAI_API_KEY=OPENAI_API_KEY:latest" \
-            --set-env-vars "OPENAI_BASE_URL=${{ vars.OPENAI_BASE_URL }},OPENAI_MODEL=${{ vars.OPENAI_MODEL }},CACHE_TTL_SECONDS=300,API_CORS_ORIGINS=${{ vars.API_CORS_ORIGINS }}"
+      - name: Show logs
+        if: always()
+        run: docker logs insights-api || true
+
+      - name: Tear down
+        if: always()
+        run: docker rm -f insights-api || true
