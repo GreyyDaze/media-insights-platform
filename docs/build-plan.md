@@ -1,7 +1,7 @@
 # Build Plan: Media Insights Platform MVP
 
 > Source of truth: [prd.md](./prd.md)
-> 7 phases. Sequential. Each phase ends in something runnable or verifiable.
+> 8 phases. Sequential. Each phase ends in something runnable or verifiable.
 
 ---
 
@@ -148,9 +148,95 @@ produces zero duplicates; scheduled workflow runs green.
 
 ---
 
+## Phase 8 — AI Engineering: Grounded NL→SQL
+
+**Goal:** Rebuild `/api/ask` from "call an LLM" into a trustworthy AI-engineering
+pipeline. **The LLM never answers the question — the database does.** The model
+is a **translator** (English → SQL) and a **presenter** (summarize real rows),
+never the oracle. A hallucinated number in a $50M greenlight decision is a
+business-ending event, so the system around the probabilistic model must be
+deterministic.
+
+```
+question
+  │
+  ▼
+[1] Semantic layer      normalize business terms → technical definitions
+  │                     ("low-budget"=budget<$10M, "best ROI"=revenue/NULLIF(budget,0))
+  ▼
+[2] Retrieval (RAG)     fetch relevant schema + glossary + few-shot Q&A pairs
+  │                     from a pgvector store — metadata, NOT the raw data
+  ▼
+[3] LLM                 structured output ONLY (strict JSON): { sql, confidence,
+  │                     assumptions[], chart_type } — non-conforming output is rejected
+  ▼
+[4] Guardrails          sqlglot AST: SELECT-only, tables/columns exist, LIMIT injected,
+  │                     depth cap, read-only txn — last line of defense, not the only one
+  ▼
+[5] Database            the source of truth executes the query and returns real rows
+  │
+  ▼
+[6] Grounded summary    LLM sees ONLY the result set; prompt: "describe only what
+                        you see, do not infer beyond it" → cannot invent numbers
+```
+
+Order of work:
+
+1. **Semantic layer.** Add `semantic/glossary.yaml` (~20–30 business-term →
+   SQL/definition mappings: `roi`, `blockbuster`, `flop`, `low-budget`,
+   `last N years`, `franchise`). Normalize the question against it *before* the
+   model sees it. This alone cuts hallucination sharply.
+2. **Retrieval store (RAG over metadata).** Create a `pgvector` table (Neon
+   supports the extension) holding: table schemas, column descriptions/types,
+   the business glossary, and **20–30 example Q&A → SQL pairs**. Embed locally
+   with `fastembed`/ONNX (no API cost); retrieve the top-k relevant context per
+   question. Do not embed the 2M-row dataset.
+3. **Structured output.** Force a strict JSON contract and validate it with a
+   Pydantic model (`sql`, `confidence`, `assumptions[]`, `chart_type`). If it
+   doesn't conform → reject immediately, never execute.
+4. **Guardrails (last line of defense).** Extend the existing sqlglot validation
+   (`backend/insights_api/services/nl2sql/`): SELECT-only, whitelisted
+   tables/columns (validated against the *retrieved* schema), injected `LIMIT`,
+   subquery-depth cap, read-only transaction. Clean rejection message, nothing
+   executed.
+5. **Execution = source of truth.** Run the validated SQL against the read-only
+   analytical store (PostgreSQL materialized views; BigQuery mirror where
+   configured) under a read-only account/transaction. Numbers come from the
+   database, not the model.
+6. **Grounded summary.** Summarize only the returned rows with an explicit
+   "describe only what you see" instruction (RAG applied to the output phase).
+7. **Deterministic confidence.** Compute High/Medium/Low from *rules*, not the
+   model's self-report:
+   - 🟢 High — simple aggregation, all columns recognized, non-empty result
+   - 🟡 Medium — joins, >5 columns, or the validator modified the query
+   - 🔴 Low — empty result, ambiguous terms, or multiple assumptions made
+8. **Surface it (API + UI).** Add `assumptions[]` to `AskResponse`; render the
+   assumptions alongside the existing SQL, chart, summary, confidence badge and
+   governance notice. Keep the rejection state for blocked queries.
+9. **Tests.** Guardrail enforcement (SELECT-only, table/column validation, LIMIT
+   injection, `DROP TABLE` rejected); semantic mapping (5 business terms →
+   correct fragments); structured-output rejection on malformed JSON;
+   confidence-rule unit tests; retrieval returns the relevant schema. Suite stays
+   green offline (mock the embedding + LLM clients).
+10. **Docs.** Add `docs/ai-architecture.md` (the six-stage pipeline and *why*);
+    update the README "How the AI feature is guarded" section.
+
+**Deliverable:** `/api/ask` runs the full six-stage pipeline; every answer ships
+with the SQL that ran, a confidence level, and the assumptions made — all
+grounded in rows the database returned.
+**Exit criteria:** Valid question → SQL + chart + grounded summary in <10s;
+`DROP TABLE` (and a hallucinated table name) is rejected by the guardrail and
+never reaches the database; confidence reflects actual query complexity;
+assumptions are displayed; the new pytest cases pass.
+
+---
+
 ## Cross-Cutting Rules
 
 - **No scope creep:** PRD §7 "OUT OF SCOPE" list is a hard boundary (no auth, no K8s, no cloud deploy, no SSR).
 - **Test as you go:** each phase adds its own tests; CI must stay green from Phase 3 onward.
 - **AI-generated code:** always reviewed, typed (no `any`), and validated — logged for the README AI audit.
+- **AI trust (Phase 8):** the LLM is a *translator and presenter*, never the
+  oracle. The database answers; deterministic validation and grounded summaries
+  always wrap the model.
 - **Definition of done is PRD §10**, not "it looks nice."
