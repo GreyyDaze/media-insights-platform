@@ -2,7 +2,7 @@ PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
 
-.PHONY: help setup deps-gcp deps-kaggle db-up db-down load-data load-data-synthetic mv refresh explain api frontend frontend-test frontend-build test lint clean
+.PHONY: help setup deps-gcp deps-kaggle db-up db-down load-data load-data-synthetic sync mv refresh explain api frontend frontend-test frontend-build test lint clean
 
 help:
 	@echo "Targets:"
@@ -13,6 +13,7 @@ help:
 	@echo "  db-down               Stop Postgres"
 	@echo "  load-data             Run ETL using ETL_SOURCE from .env"
 	@echo "  load-data-synthetic   Run ETL with the synthetic generator"
+	@echo "  sync                  Incremental TMDB API sync (changed titles only)"
 	@echo "  mv                    Build analytical materialized views"
 	@echo "  refresh               Refresh analytical materialized views"
 	@echo "  explain               EXPLAIN ANALYZE each analytical view"
@@ -46,6 +47,9 @@ load-data:
 
 load-data-synthetic:
 	ETL_SOURCE=synthetic $(BIN)/python -m insights_etl run
+
+sync:
+	$(BIN)/python -m insights_etl sync
 
 mv:
 	$(BIN)/python -m insights_etl mv

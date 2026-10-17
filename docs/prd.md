@@ -30,7 +30,7 @@ A **read-only analytical dashboard** over public entertainment data that lets a 
 
 | What you'll build | What it proves |
 |---|---|
-| Load 2M+ rows into BigQuery | BigQuery hands-on experience |
+| Load the full TMDB dataset (~26M rows) into BigQuery | BigQuery hands-on experience |
 | Mirror subset into PostgreSQL for low-latency serving | Relational DB architecture decisions at scale |
 | Write 8-10 non-trivial analytical queries (window functions, CTEs, cohort analysis, ranked aggregations, time-series rollups) | "3+ years SQL" depth — quality over duration |
 | Pre-aggregate materialized views for dashboard speed | Data engineering thinking |
@@ -495,7 +495,7 @@ The README is not an afterthought. It's the first thing a hiring manager reads.
 # 🎬 Media Insights Platform
 
 
-Interactive analytics dashboard over 2M+ entertainment industry records
+Interactive analytics dashboard over ~26M entertainment industry records
 with AI-powered natural language querying.
 
 

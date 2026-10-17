@@ -5,6 +5,7 @@ Usage:
     python -m insights_etl run                 # uses .env / auto-detection
     python -m insights_etl mv                  # build analytical materialized views
     python -m insights_etl refresh             # refresh materialized views
+    python -m insights_etl sync                # incremental TMDB API pull
     python -m insights_etl explain             # EXPLAIN ANALYZE each view
 """
 
@@ -26,6 +27,7 @@ from .extract import build_extractor
 from .extract.base import RawData
 from .load import load_bigquery, load_postgres
 from .logging_setup import configure_logging
+from .sync import sync
 from .transform import NormalizedData, normalize
 
 log = logging.getLogger("insights_etl")
@@ -123,6 +125,24 @@ def _build_views(settings: Settings) -> None:
     create_materialized_views(engine)
 
 
+def cmd_sync(args: argparse.Namespace) -> int:
+    settings: Settings = get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+    report = sync(
+        settings,
+        lookback_days=args.lookback_days,
+        movie_ids=args.movie_id or None,
+    )
+    print("\n=== incremental sync ====================================")
+    print(f"  window                : {report.start} .. {report.end}")
+    print(f"  changed titles        : {report.changed:,}")
+    for table in ("titles", "title_genres", "credits", "ratings_daily"):
+        if table in report.counts:
+            print(f"  {table:<21} : {report.counts[table]:>10,}")
+    print("=========================================================\n")
+    return 0
+
+
 def cmd_mv(args: argparse.Namespace) -> int:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_format)
@@ -181,6 +201,25 @@ def build_parser() -> argparse.ArgumentParser:
 
     mv = sub.add_parser("mv", help="Build (or rebuild) the analytical materialized views.")
     mv.set_defaults(func=cmd_mv)
+
+    sync_parser = sub.add_parser(
+        "sync", help="Incrementally pull titles changed since the last run (TMDB API)."
+    )
+    sync_parser.add_argument(
+        "--lookback-days",
+        dest="lookback_days",
+        type=int,
+        default=None,
+        help="Re-scan this many days before the cursor for late edits.",
+    )
+    sync_parser.add_argument(
+        "--movie-id",
+        dest="movie_id",
+        type=int,
+        action="append",
+        help="Sync these specific TMDB ids instead of the change feed (repeatable).",
+    )
+    sync_parser.set_defaults(func=cmd_sync)
 
     refresh = sub.add_parser("refresh", help="Refresh the analytical materialized views.")
     refresh.add_argument(

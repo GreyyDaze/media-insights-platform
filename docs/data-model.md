@@ -9,15 +9,21 @@ raw source                          normalized warehouse
 -----------                         --------------------
 movies CSV  ─┐
 credits CSV ─┼─► extract ─► transform ─┬─► genres
-ratings CSV ─┘                          ├─► titles
-(synthetic)                             ├─► title_genres
-                                        ├─► credits
-                                        └─► ratings_daily
+ratings CSV ─┘   (CSV / Kaggle /       ├─► titles
+                  TMDB API /           ├─► title_genres
+                  synthetic)           ├─► credits
+                                       └─► ratings_daily
 ```
 
 The transform layer is format-agnostic: it consumes TMDB-style raw frames
 (JSON-encoded `genres` / `cast` / `crew` columns) regardless of whether they
-came from Kaggle, a local CSV, or the synthetic generator.
+came from Kaggle, a local CSV, the TMDB API sync, or the synthetic generator.
+
+**Provenance.** Production data is [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
+(rounakbanik) for the bulk seed, then `python -m insights_etl sync` for monthly
+incremental updates from the TMDB API. The synthetic generator is only a
+fallback so the repo runs offline. `budget` / `revenue` of `0` from TMDB means
+*unknown* and is stored as `NULL`.
 
 ## Tables
 
@@ -70,9 +76,21 @@ Column order and dtypes below are enforced by `enforce_contract()` before load.
 | `vote_count` | INTEGER / INT64 | |
 | | | PK (`title_id`, `rating_date`) |
 
-> TMDB's public CSVs do not include a daily ratings history. `ratings_daily` is
-> populated by the synthetic generator (and would be populated by a real
-> time-series feed in production). The pipeline leaves it empty for static CSVs.
+> `ratings_daily` comes from the raw user-ratings file (`ratings.csv`,
+> `userId,movieId,rating,timestamp`), which the extractor aggregates to a daily
+> per-title average with a streaming group-by that keeps memory bounded. The
+> synthetic generator emits it directly for offline runs; a static CSV with no
+> `ratings.csv` leaves it empty.
+
+### `sync_state` (ingestion bookkeeping)
+| column | type | notes |
+|---|---|---|
+| `key` | TEXT | PK, e.g. `tmdb.sync.cursor` |
+| `value` | TEXT | last successful sync date (ISO) |
+| `updated_at` | TIMESTAMPTZ | last write time |
+
+Not part of the analytics contract — it only records how far the incremental
+sync has advanced, shared by local runs and the scheduled CI job.
 
 ## Convenience view
 
@@ -100,13 +118,16 @@ WHERE t.title_id IS NULL;   -- 0
 From a full pipeline run using the synthetic generator at default settings
 (`SYNTHETIC_TITLES=20000`):
 
-| table | rows |
-|---|---|
-| `titles` | 20,000 |
-| `genres` | 19 |
-| `title_genres` | 40,101 |
-| `credits` | 290,185 |
-| `ratings_daily` | 30,000 |
+| table | rows (synthetic) | rows (The Movies Dataset, approx.) |
+|---|---|---|
+| `titles` | 20,000 | ~45,000 |
+| `genres` | 19 | 19 |
+| `title_genres` | 40,101 | ~90,000 |
+| `credits` | 290,185 | ~1,000,000 |
+| `ratings_daily` | 30,000 | ~25,000,000 |
 
-Real TMDB/Kaggle loads will differ; the 8 analytical queries in Phase 2 are
-written to run against either store.
+The real dataset totals roughly **26M rows**, dominated by the aggregated
+`ratings_daily` rollup of the 26M raw user ratings. Exact counts depend on the
+dataset snapshot; verify after a load with `SELECT count(*) FROM <table>`.
+
+The 8 analytical queries in Phase 2 are written to run against either store.

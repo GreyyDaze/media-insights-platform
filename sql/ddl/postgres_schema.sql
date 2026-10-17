@@ -47,6 +47,16 @@ CREATE TABLE IF NOT EXISTS ratings_daily (
     PRIMARY KEY (title_id, rating_date)
 );
 
+-- --- Sync state (incremental ingestion bookkeeping) ------------------------
+-- Tiny key/value table holding cursors like the last successful TMDB sync
+-- date. Lives in the serving layer so the scheduled refresh job and local runs
+-- share the same cursor without a separate state store.
+CREATE TABLE IF NOT EXISTS sync_state (
+    key         TEXT PRIMARY KEY,
+    value       TEXT NOT NULL,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- --- Indexes for common analytical filters / joins -------------------------
 CREATE INDEX IF NOT EXISTS idx_titles_release_year ON titles (release_year);
 CREATE INDEX IF NOT EXISTS idx_titles_rating       ON titles (rating);

@@ -12,6 +12,7 @@ import pandas as pd
 
 from ..config import Settings
 from .base import RawData
+from .ratings import aggregate_user_ratings
 
 log = logging.getLogger(__name__)
 
@@ -40,4 +41,14 @@ class LocalCsvExtractor:
         else:
             log.warning("Credits CSV not found at %s; credits will be empty.", credits_path)
 
-        return RawData(source=self.name, movies=movies, credits=credits)
+        ratings = None
+        ratings_path = self.settings.ratings_csv_path
+        if ratings_path.exists():
+            log.info("Aggregating user ratings CSV: %s", ratings_path)
+            ratings = aggregate_user_ratings(ratings_path)
+        else:
+            log.info("No ratings CSV at %s; ratings_daily will be empty.", ratings_path)
+
+        return RawData(
+            source=self.name, movies=movies, credits=credits, ratings_daily=ratings
+        )

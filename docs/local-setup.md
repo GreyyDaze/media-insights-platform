@@ -69,7 +69,7 @@ This generates 20,000 deterministic titles (seeded by `SYNTHETIC_SEED`), applies
 normalized tables, and builds the analytical materialized views.
 
 **Using the real TMDB dataset instead** — either drop the Kaggle CSVs into
-`data/raw/` (`tmdb_5000_movies.csv`, `tmdb_5000_credits.csv`) or set
+`data/raw/` (`movies_metadata.csv`, `credits.csv`, optional `ratings.csv`) or set
 `KAGGLE_USERNAME`/`KAGGLE_KEY` in `.env`, then:
 
 ```bash
@@ -85,6 +85,15 @@ Useful variants (the CLI is `python -m insights_etl …`):
 .venv/bin/python -m insights_etl mv        # (re)build the materialized views
 .venv/bin/python -m insights_etl refresh   # refresh them in place
 .venv/bin/python -m insights_etl explain   # EXPLAIN ANALYZE each view
+```
+
+**Incremental refresh from the TMDB API** (set `TMDB_API_KEY` in `.env` first):
+fetches only titles changed since the stored cursor and upserts them, so it is
+safe to re-run.
+
+```bash
+.venv/bin/python -m insights_etl sync
+.venv/bin/python -m insights_etl sync --movie-id 11 --movie-id 22   # specific ids
 ```
 
 Verify counts:

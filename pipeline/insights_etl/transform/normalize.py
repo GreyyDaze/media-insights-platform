@@ -178,7 +178,10 @@ def _build_genres(movies: pd.DataFrame, report: QualityReport) -> tuple[pd.DataF
 
 
 def _build_credits(
-    credits: pd.DataFrame | None, known_ids: set[int], report: QualityReport
+    credits: pd.DataFrame | None,
+    known_ids: set[int],
+    report: QualityReport,
+    credit_id_start: int = 1,
 ) -> pd.DataFrame:
     if credits is None or len(credits) == 0:
         return _empty(TABLES[CREDITS])
@@ -189,7 +192,7 @@ def _build_credits(
         return _empty(TABLES[CREDITS])
 
     rows: list[tuple] = []
-    credit_id = 0
+    credit_id = credit_id_start - 1
     for title_id, cast_raw, crew_raw in zip(
         credits[id_col],
         credits.get("cast", pd.Series([None] * len(credits))),
@@ -272,8 +275,13 @@ def enforce_contract(df: pd.DataFrame, spec: TableSpec) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
-def normalize(raw: RawData) -> NormalizedData:
-    """Turn :class:`RawData` into the five normalized warehouse tables."""
+def normalize(raw: RawData, *, credit_id_start: int = 1) -> NormalizedData:
+    """Turn :class:`RawData` into the five normalized warehouse tables.
+
+    ``credit_id_start`` is the first surrogate id assigned to credits. Full
+    reloads leave it at ``1``; incremental sync passes ``max(credit_id) + 1`` so
+    new rows never collide with already-loaded credits.
+    """
     report = QualityReport(source=raw.source)
 
     movies = _clean_movies(raw.movies, report)
@@ -281,7 +289,7 @@ def normalize(raw: RawData) -> NormalizedData:
     title_genres, genres = _build_genres(movies, report)
 
     known_ids = set(titles["title_id"].dropna().astype("int64").tolist())
-    credits = _build_credits(raw.credits, known_ids, report)
+    credits = _build_credits(raw.credits, known_ids, report, credit_id_start)
     ratings = _build_ratings(raw.ratings_daily, known_ids)
 
     report.titles = len(titles)

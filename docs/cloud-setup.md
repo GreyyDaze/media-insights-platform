@@ -208,6 +208,7 @@ above (or wire it into a workflow with the FastAPI Cloud CLI).
 | `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | NL→SQL | Groq key + `https://api.groq.com/openai/v1` |
 | `SQL_MAX_ROWS` / `SQL_MAX_SUBQUERY_DEPTH` / `SQL_STATEMENT_TIMEOUT_MS` | NL→SQL guardrails | `1000` / `2` / `10000` |
 | `GCP_PROJECT` / `GCP_DATASET` / `GCP_CREDENTIALS_FILE` | BigQuery load | `<project>` / `media_insights` / key path |
+| `TMDB_API_KEY` | Incremental sync | TMDB API key (CI secret `TMDB_API_KEY`) |
 | `VITE_API_BASE_URL` | Frontend build | `https://<app>.fastapicloud.dev` |
 
 > Rotate any credential you paste into a terminal or share in chat. Store

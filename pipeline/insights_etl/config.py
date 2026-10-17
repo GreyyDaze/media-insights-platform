@@ -57,15 +57,24 @@ class Settings(BaseSettings):
 
     # --- Source -------------------------------------------------------------
     etl_source: SourceKind = SourceKind.AUTO
-    kaggle_dataset: str = "tmdb/tmdb-movie-metadata"
+    kaggle_dataset: str = "rounakbanik/the-movies-dataset"
     kaggle_username: str | None = None
     kaggle_key: str | None = None
-    movies_csv: str = "tmdb_5000_movies.csv"
-    credits_csv: str = "tmdb_5000_credits.csv"
+    movies_csv: str = "movies_metadata.csv"
+    credits_csv: str = "credits.csv"
+    ratings_csv: str = "ratings.csv"
 
     synthetic_titles: int = Field(default=20_000, ge=1)
     synthetic_seed: int = 42
     synthetic_ratings_daily: bool = True
+
+    # --- TMDB API (incremental sync) ---------------------------------------
+    tmdb_api_key: str | None = None
+    tmdb_base_url: str = "https://api.themoviedb.org/3"
+    tmdb_language: str = "en-US"
+    tmdb_sync_lookback_days: int = Field(default=3, ge=0)
+    tmdb_timeout_seconds: float = Field(default=30.0, gt=0)
+    tmdb_max_retries: int = Field(default=3, ge=0)
 
     # --- Paths --------------------------------------------------------------
     data_raw_dir: Path = Path("./data/raw")
@@ -89,6 +98,7 @@ class Settings(BaseSettings):
     @field_validator(
         "kaggle_username",
         "kaggle_key",
+        "tmdb_api_key",
         "gcp_project",
         "gcp_credentials_file",
         mode="before",
@@ -107,8 +117,16 @@ class Settings(BaseSettings):
         return self.data_raw_dir / self.credits_csv
 
     @property
+    def ratings_csv_path(self) -> Path:
+        return self.data_raw_dir / self.ratings_csv
+
+    @property
     def has_kaggle_credentials(self) -> bool:
         return bool(self.kaggle_username and self.kaggle_key)
+
+    @property
+    def has_tmdb_config(self) -> bool:
+        return bool(self.tmdb_api_key)
 
     @property
     def has_bigquery_config(self) -> bool:

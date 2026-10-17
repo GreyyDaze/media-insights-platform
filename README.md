@@ -4,10 +4,11 @@ Read-only analytical dashboard over public entertainment data, with
 AI-assisted natural-language querying. See [docs/prd.md](./docs/prd.md) for the full
 product spec and [docs/build-plan.md](./docs/build-plan.md) for the phased plan.
 
-> **Status:** Phases 1–5 complete — data foundation, analytical SQL layer
+> **Status:** Phases 1–6 complete — data foundation, analytical SQL layer
 > (8 materialized views), the read-only FastAPI service with Redis caching,
 > the React + TypeScript dashboard (filters, KPIs, charts, virtualized table),
-> and the AI "Ask" panel (NL → validated SQL → chart + summary + confidence).
+> the AI "Ask" panel (NL → validated SQL → chart + summary + confidence), and
+> real-data ingestion (Kaggle bulk seed + incremental TMDB API sync).
 
 ## Repository layout
 
@@ -62,6 +63,24 @@ extract  →  transform  →  load
   the schema contract, and reports data-quality counts.
 - **load** — PostgreSQL via the fast `COPY` protocol (always), BigQuery via
   `load_table_from_dataframe` (only when `GCP_PROJECT` is set).
+
+### Real data & incremental refresh
+
+The pipeline runs on the real **TMDB** dataset, seeded once and kept fresh
+incrementally:
+
+- **Seed (bulk):** download [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
+  (`movies_metadata.csv`, `credits.csv`, `ratings.csv`) into `data/raw/`, then
+  `make load-data`. The ~26M raw user ratings are rolled up to daily per-title
+  averages (`ratings_daily`) in bounded memory.
+- **Refresh (incremental):** `python -m insights_etl sync` asks TMDB for titles
+  changed since the last run and upserts only those — idempotent, so re-running
+  never duplicates rows. A cursor is stored in the `sync_state` table. Runs
+  monthly via [`.github/workflows/etl.yml`](./.github/workflows/etl.yml).
+- **Contract:** TMDB's `budget`/`revenue` of `0` means *unknown* and is stored as
+  `NULL` so ROI maths stays correct.
+
+> This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 ## Analytical layer
 

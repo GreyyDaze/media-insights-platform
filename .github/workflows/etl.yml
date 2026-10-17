@@ -32,12 +32,15 @@ jobs:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
-      # Phase 6 adds the incremental TMDB pull; enable once implemented:
-      # - name: Sync new releases
-      #   run: python -m insights_etl sync
-      #   env:
-      #     TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-      #     DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      # Incremental top-up: pull only titles changed since the last run.
+      # Safe to run when nothing changed (it just advances the cursor).
+      - name: Sync changed titles
+        run: python -m insights_etl sync
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+          GCP_DATASET: ${{ vars.GCP_DATASET }}
 
       - name: Refresh materialized views
         run: python -m insights_etl refresh

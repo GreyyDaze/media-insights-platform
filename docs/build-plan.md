@@ -11,7 +11,7 @@
 
 - Acquire TMDB dataset (Kaggle CSV dump + optional API top-up)
 - Build ETL script: download → clean → normalize → `titles`, `credits`, `ratings_daily`, `genres`
-- Load full dataset (2M+ rows) into BigQuery
+- Load full dataset (~26M rows: ~45k titles + credits + 26M ratings) into BigQuery
 - Mirror pre-aggregated subset into PostgreSQL
 - Create a `schema.sql` / migration for PostgreSQL
 - Write `docs/data-model.md` documenting tables, columns, types, row counts
@@ -85,7 +85,7 @@
 
 ---
 
-## Phase 6 — Real Data & Incremental Ingestion
+## Phase 6 — Real Data & Incremental Ingestion  ✅ done
 
 **Goal:** Replace synthetic demo data with real TMDB data and add an incremental,
 scheduled refresh — so the repo reads like a real data product, not a school
@@ -116,7 +116,7 @@ Order of work:
    `updated_at`, upsert by `title_id` (no duplicates on re-run), map to
    `titles`/`genres`/`credits`; handle TMDB's `budget`/`revenue` = `0` as unknown
    (not zero) so ROI stays correct.
-5. **Scheduled refresh.** `.github/workflows/refresh.yml` → `on: schedule`
+5. **Scheduled refresh.** `.github/workflows/etl.yml` → `on: schedule`
    (monthly) → run `sync` then rebuild/refresh the 8 materialized views against
    the target store.
 6. **Tests.** Unit-test the API→model mapper and idempotency (re-run = no dupes)
