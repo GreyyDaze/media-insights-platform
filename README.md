@@ -1,8 +1,8 @@
 # 🎬 Media Insights Platform
 
 Read-only analytical dashboard over ~26M entertainment-industry records, with
-AI-assisted natural-language querying. Full spec: [docs/prd.md](./docs/prd.md);
-phased plan: [docs/build-plan.md](./docs/build-plan.md).
+AI-assisted natural-language querying. (Full spec, build plan, data-model and
+architecture notes live in the local, git-ignored `docs/` folder.)
 
 > **Status:** Phases 1–8 complete — data foundation, the analytical SQL layer
 > (8 materialized views), a read-only FastAPI service with Redis caching, a
@@ -11,8 +11,8 @@ phased plan: [docs/build-plan.md](./docs/build-plan.md).
 > grounded AI "Ask" pipeline (semantic layer + RAG over schema + structured
 > output + guardrails + deterministic confidence).
 >
-> Definition-of-done verification: [docs/definition-of-done.md](./docs/definition-of-done.md)
-> · demo walkthrough script: [docs/demo-script.md](./docs/demo-script.md).
+> Definition-of-done verification and the demo walkthrough script live in the
+> local `docs/` folder.
 
 ## Why I Built This
 
@@ -87,7 +87,7 @@ media-insights-platform/
 ├── sql/
 │   ├── ddl/             # Postgres base schema
 │   └── mv/              # 8 analytical materialized views
-├── docs/                # PRD, build plan, data model, SQL notes, AI architecture
+├── docs/                # local-only notes (PRD, data model, SQL notes); git-ignored
 ├── tests/               # pytest suite
 ├── .github/workflows/   # CI + per-service build/deploy pipelines
 ├── docker-compose.yml   # local dev: Postgres + Redis + API
@@ -97,8 +97,8 @@ media-insights-platform/
 
 ## Analytical SQL Examples
 
-The dashboard is backed by **8 materialized views** (see
-[docs/sql-notes.md](./docs/sql-notes.md)). Three of the best:
+The dashboard is backed by **8 materialized views** (see `sql/mv/`; SQL notes
+live in the local `docs/` folder). Three of the best:
 
 **1 — Median ROI per genre/year** (`sql/mv/01_genre_roi.sql`) — *ordered-set
 aggregate (`percentile_cont`/median) + CTE + window `RANK`.* Median resists the
@@ -265,7 +265,7 @@ question
 The confidence badge is **deterministic** — computed from query shape and result
 size (simple non-empty aggregation → high; joins/wide projections/validator
 edits → medium; empty result/ambiguous terms/multiple assumptions → low) — so the
-model cannot grade itself. See [docs/ai-architecture.md](./docs/ai-architecture.md).
+model cannot grade itself. (AI-architecture notes live in the local `docs/` folder.)
 
 Register the optional RAG backends with env vars (defaults are offline and free):
 `NL2SQL_RAG_ENABLED`, `NL2SQL_RETRIEVAL_BACKEND` (`memory` | `pgvector`),
@@ -334,8 +334,7 @@ docker compose up         # Postgres + Redis + API  →  API on :8000/docs
 cd frontend && npm install && npm run dev   # dashboard on :5173
 ```
 
-Step-by-step guides: [local setup](./docs/local-setup.md) ·
-[cloud setup](./docs/cloud-setup.md).
+Step-by-step local and cloud setup guides live in the local `docs/` folder.
 
 ## PostgreSQL
 
