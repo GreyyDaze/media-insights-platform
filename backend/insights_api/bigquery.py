@@ -73,7 +73,15 @@ def build_bigquery_executor(settings: ApiSettings) -> BigQueryExecutor:
         ) from exc
 
     credentials = None
-    if settings.bigquery_credentials_file:
+    if settings.bigquery_credentials_json:
+        import json
+
+        from google.oauth2 import service_account
+
+        credentials = service_account.Credentials.from_service_account_info(
+            json.loads(settings.bigquery_credentials_json)
+        )
+    elif settings.bigquery_credentials_file:
         from google.oauth2 import service_account
 
         credentials = service_account.Credentials.from_service_account_file(

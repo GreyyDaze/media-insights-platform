@@ -46,6 +46,8 @@ class ApiSettings(BaseSettings):
     bigquery_project: str | None = None
     bigquery_dataset: str = "media_insights"
     bigquery_credentials_file: str | None = None
+    # Raw service-account JSON (for platforms without a mounted file).
+    bigquery_credentials_json: str | None = None
     bigquery_max_bytes_billed: int | None = None
 
     # --- Retrieval (RAG over schema/glossary/examples) ----------------------
@@ -63,6 +65,7 @@ class ApiSettings(BaseSettings):
         "openai_api_key",
         "bigquery_project",
         "bigquery_credentials_file",
+        "bigquery_credentials_json",
         mode="before",
     )
     @classmethod
