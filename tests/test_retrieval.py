@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from fakes import NullRetriever
 from insights_api.services.nl2sql.documents import build_corpus, render_context
 from insights_api.services.nl2sql.embedding import HashingEmbedder
 from insights_api.services.nl2sql.retrieval import InMemoryRetriever
@@ -30,10 +29,6 @@ def test_retriever_returns_relevant_documents():
 def test_retriever_respects_k():
     retriever = InMemoryRetriever(HashingEmbedder(dim=256))
     assert len(retriever.retrieve("roi", k=3)) <= 3
-
-
-def test_null_retriever_returns_nothing():
-    assert NullRetriever().retrieve("anything", k=5) == []
 
 
 def test_render_context_includes_example_sql():

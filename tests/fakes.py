@@ -12,8 +12,6 @@ import json
 import time
 from typing import Any
 
-from insights_api.services.nl2sql.documents import RetrievedDoc
-
 
 class MemoryCache:
     """Tiny TTL cache standing in for Redis in tests."""
@@ -44,10 +42,3 @@ class MemoryCache:
 
     def ping(self) -> bool:
         return True
-
-
-class NullRetriever:
-    """Retriever that returns no context (RAG disabled)."""
-
-    def retrieve(self, query: str, k: int = 6) -> list[RetrievedDoc]:
-        return []
