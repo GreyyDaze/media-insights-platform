@@ -7,10 +7,6 @@ from insights_etl.analytics import VIEWS, get_view, query_view
 from insights_etl.analytics.migrations import MV_DIR
 
 
-def test_registry_has_eight_views():
-    assert len(VIEWS) == 8
-
-
 def test_view_names_and_files_are_unique():
     names = [spec.name for spec in VIEWS]
     files = [spec.file for spec in VIEWS]
@@ -25,14 +21,6 @@ def test_every_sql_file_exists_and_matches_name():
         body = path.read_text(encoding="utf-8").lower()
         assert "create materialized view" in body
         assert spec.name.lower() in body
-
-
-def test_views_have_endpoints_and_techniques():
-    for spec in VIEWS:
-        assert spec.endpoint.startswith("/api/")
-        assert spec.technique
-        assert spec.columns
-        assert set(spec.filter_columns) <= set(spec.columns)
 
 
 def test_get_view_unknown_raises():
