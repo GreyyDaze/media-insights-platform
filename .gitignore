@@ -29,6 +29,9 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
+# ---- Docs (local only) ----
+docs/
+
 # ---- OS / editor ----
 .DS_Store
 .idea/
