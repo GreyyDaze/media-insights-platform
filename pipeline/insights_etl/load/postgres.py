@@ -21,15 +21,17 @@ import pandas as pd
 from sqlalchemy import Engine, create_engine
 
 from ..config import Settings
-from ..schemas import CREDITS, GENRES, RATINGS_DAILY, TABLES, TITLE_GENRES, TITLES
+from ..schemas import CREDITS, GENRES, TABLES, TITLE_GENRES, TITLES
 from ..transform.normalize import NormalizedData
 
 log = logging.getLogger(__name__)
 
 DEFAULT_DDL = Path(__file__).resolve().parents[3] / "sql" / "ddl" / "postgres_schema.sql"
 
-# Insert order respects foreign keys (parents before children).
-_LOAD_ORDER = (GENRES, TITLES, TITLE_GENRES, CREDITS, RATINGS_DAILY)
+# Insert order respects foreign keys (parents before children). The serving
+# layer deliberately omits ``ratings_daily``: it is full-grain history that
+# belongs in BigQuery, not the app's database.
+_LOAD_ORDER = (GENRES, TITLES, TITLE_GENRES, CREDITS)
 
 # Primary keys as defined in sql/ddl/postgres_schema.sql.
 _PRIMARY_KEYS: dict[str, tuple[str, ...]] = {
@@ -37,15 +39,14 @@ _PRIMARY_KEYS: dict[str, tuple[str, ...]] = {
     TITLES: ("title_id",),
     TITLE_GENRES: ("title_id", "genre_id"),
     CREDITS: ("credit_id",),
-    RATINGS_DAILY: ("title_id", "rating_date"),
 }
 
 # Dimension tables are merged in place; fact tables are scoped to a title id.
-_FACTS = (TITLE_GENRES, CREDITS, RATINGS_DAILY)
+_FACTS = (TITLE_GENRES, CREDITS)
 _TITLE_ID = "title_id"
 
 # Columns that must be rendered as ISO dates for the SQL DATE type.
-_DATE_COLUMNS = {TITLES: ("release_date",), RATINGS_DAILY: ("rating_date",)}
+_DATE_COLUMNS = {TITLES: ("release_date",)}
 
 
 def apply_schema(engine: Engine, ddl_path: Path | None = None) -> None:
@@ -174,7 +175,7 @@ def upsert_postgres(
     apply_schema(engine, ddl_path)
 
     affected = sorted({int(t) for t in affected_title_ids})
-    counts: dict[str, int] = {table: 0 for table in TABLES}
+    counts: dict[str, int] = {table: 0 for table in _LOAD_ORDER}
     if not affected:
         return counts
 

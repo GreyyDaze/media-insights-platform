@@ -5,6 +5,7 @@ from __future__ import annotations
 from insights_api.config import ApiSettings
 from insights_api.services.nl2sql.generation import GeneratedQuery, GenerationError
 from insights_api.services.nl2sql.pipeline import answer_question
+from insights_api.services.nl2sql.schema import BIGQUERY_SCHEMA
 
 
 class FakeGenerator:
@@ -141,6 +142,22 @@ def test_generator_failure_is_handled_gracefully():
     )
     assert result.rejected is True
     assert result.confidence == "low"
+
+
+def test_bigquery_schema_path_uses_executor_and_tags_source():
+    executed: list[str] = []
+    result = answer_question(
+        "which users rate the most",
+        settings=_settings(),
+        generator=FakeGenerator(
+            "SELECT userid, count(*) FROM raw_ratings GROUP BY userid ORDER BY 2 DESC LIMIT 5"
+        ),
+        executor=_fake_executor(["userid", "c"], [["u1", 42]], executed),
+        schema=BIGQUERY_SCHEMA,
+    )
+    assert result.rejected is False
+    assert result.source == "bigquery"
+    assert executed == [result.sql]
 
 
 def test_retriever_is_queried_with_the_question():

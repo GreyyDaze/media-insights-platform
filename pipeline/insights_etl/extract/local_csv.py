@@ -43,7 +43,12 @@ class LocalCsvExtractor:
 
         ratings = None
         ratings_path = self.settings.ratings_csv_path
-        if ratings_path.exists():
+        if not self.settings.build_ratings_daily:
+            log.info(
+                "Skipping ratings aggregation (build_ratings_daily=False); "
+                "raw per-user ratings are loaded to BigQuery as raw_ratings."
+            )
+        elif ratings_path.exists():
             id_map = None
             links_path = self.settings.links_csv_path
             if links_path.exists():

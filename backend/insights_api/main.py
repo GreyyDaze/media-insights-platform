@@ -13,6 +13,7 @@ from insights_etl.logging_setup import configure_logging
 from sqlalchemy import Engine
 
 from . import __version__
+from .bigquery import BigQueryExecutor, build_bigquery_executor
 from .cache import Cache, build_cache
 from .config import ApiSettings, get_api_settings
 from .db import build_engine
@@ -33,6 +34,7 @@ class Runtime:
     generator: SqlGenerator
     summarizer: Summarizer
     retriever: Retriever | None
+    bigquery: BigQueryExecutor | None = None
 
 
 def build_runtime(settings: ApiSettings) -> Runtime:
@@ -49,6 +51,7 @@ def build_runtime(settings: ApiSettings) -> Runtime:
         if settings.nl2sql_rag_enabled
         else None
     )
+    bigquery = build_bigquery_executor(settings) if settings.bigquery_enabled else None
     return Runtime(
         settings=settings,
         engine=engine,
@@ -56,6 +59,7 @@ def build_runtime(settings: ApiSettings) -> Runtime:
         generator=client,
         summarizer=client,
         retriever=retriever,
+        bigquery=bigquery,
     )
 
 
@@ -73,8 +77,13 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
         app.state.generator = rt.generator
         app.state.summarizer = rt.summarizer
         app.state.retriever = rt.retriever
+        app.state.bigquery = rt.bigquery
 
-        log.info("API ready (database=%s)", rt.settings.database_url.split("@")[-1])
+        log.info(
+            "API ready (database=%s, bigquery=%s)",
+            rt.settings.database_url.split("@")[-1],
+            rt.settings.bigquery_project or "disabled",
+        )
         yield
         rt.engine.dispose()
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import Request
 from sqlalchemy import Engine
 
+from .bigquery import BigQueryExecutor
 from .cache import Cache
 from .config import ApiSettings, get_api_settings
 from .services.nl2sql import Retriever, SqlGenerator, Summarizer
@@ -32,3 +33,7 @@ def get_summarizer(request: Request) -> Summarizer:
 
 def get_retriever(request: Request) -> Retriever:
     return request.app.state.retriever
+
+
+def get_bigquery(request: Request) -> BigQueryExecutor | None:
+    return getattr(request.app.state, "bigquery", None)

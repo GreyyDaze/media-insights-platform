@@ -160,17 +160,20 @@ extract  →  transform  →  load
   download, and otherwise **raises** — pass `--source synthetic` for the
   deterministic generator explicitly. Raw data keeps its source shape (including
   JSON-encoded `genres`/`cast`/`crew`).
-- **transform** — parses/validates into five normalized tables (`titles`,
-  `genres`, `title_genres`, `credits`, `ratings_daily`), enforces the schema
-  contract, and reports data-quality counts.
-- **load** — PostgreSQL via the fast `COPY` protocol (always), BigQuery via
-  `load_table_from_dataframe` (only when `GCP_PROJECT` is set).
+- **transform** — parses/validates into clean tables (`titles`, `genres`,
+  `title_genres`, `credits`), enforces the schema contract, and reports
+  data-quality counts.
+- **load** — **two tiers**. PostgreSQL (the serving layer, via the fast `COPY`
+  protocol) gets the small curated tables. BigQuery (the warehouse, when
+  `GCP_PROJECT` is set) gets the *full grain*: the raw source files
+  (`raw_movies`, `raw_credits`, `raw_keywords`, `raw_links`, `raw_ratings`) plus
+  the clean dimensions.
 
 ### Real data & incremental refresh
 
 - **Seed (bulk):** download [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
-  into `data/raw/`, then `make load-data`. ~26M raw user ratings are rolled up
-  to daily per-title averages (`ratings_daily`) in bounded memory.
+  into `data/raw/`, then `make load-data`. The ~26M raw user ratings land in
+  BigQuery as `raw_ratings` (per-user grain); the serving layer never holds them.
 - **Refresh (incremental):** `python -m insights_etl sync` asks TMDB for titles
   changed since the last run and upserts only those — idempotent. A cursor lives
   in the `sync_state` table. Runs monthly via
@@ -345,11 +348,17 @@ The loader applies [`sql/ddl/postgres_schema.sql`](./sql/ddl/postgres_schema.sql
 docker exec insights-postgres psql -U insights -d insights -c "SELECT count(*) FROM titles;"
 ```
 
-## BigQuery (optional)
+## BigQuery (the warehouse)
 
 Set `GCP_PROJECT` (and either `GCP_CREDENTIALS_FILE` or
 `GOOGLE_APPLICATION_CREDENTIALS`) and run with `--target bigquery` or
-`--target both`. Install the extra: `pip install -e ".[gcp]"`.
+`--target both`. `google-cloud-bigquery` is a base dependency.
+
+BigQuery holds the full grain Postgres deliberately drops — the raw source
+files plus clean dimensions. The Ask pipeline uses it for deep questions: the
+API routes a question to the warehouse when it needs per-user rating behaviour,
+keywords, or long-horizon history, and to Postgres otherwise. The API reads
+`BIGQUERY_PROJECT`/`BIGQUERY_DATASET` (blank = Postgres-only).
 
 ## Tests
 

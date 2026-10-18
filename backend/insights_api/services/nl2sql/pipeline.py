@@ -28,7 +28,7 @@ from .confidence import LOW, score_confidence
 from .documents import render_context
 from .generation import GeneratedQuery, GenerationError
 from .retrieval import Retriever
-from .schema import schema_context
+from .schema import POSTGRES_SCHEMA, Schema
 from .semantic import normalize_question
 from .validator import validate_sql
 
@@ -49,6 +49,7 @@ class AskResult:
     warnings: list[str] = field(default_factory=list)
     rejected: bool = False
     reason: str | None = None
+    source: str = POSTGRES_SCHEMA.name
 
     @property
     def row_count(self) -> int:
@@ -89,6 +90,7 @@ def answer_question(
     executor: Executor | None = None,
     engine: Engine | None = None,
     retriever: Retriever | None = None,
+    schema: Schema = POSTGRES_SCHEMA,
 ) -> AskResult:
     """Full pipeline for a single question. Never raises on bad SQL."""
     if executor is None:
@@ -104,11 +106,12 @@ def answer_question(
 
     # 1. Generate (strict structured output).
     try:
-        generated: GeneratedQuery = generator.generate(question, schema_context(), context)
+        generated: GeneratedQuery = generator.generate(question, schema.context(), context)
     except GenerationError as exc:
         log.info("Structured-output rejection: %s", exc)
         return AskResult(
             question=question,
+            source=schema.name,
             sql=None,
             confidence=LOW,
             assumptions=semantic_assumptions,
@@ -119,6 +122,7 @@ def answer_question(
         log.warning("SQL generation failed: %s", exc)
         return AskResult(
             question=question,
+            source=schema.name,
             sql=None,
             confidence=LOW,
             assumptions=semantic_assumptions,
@@ -133,11 +137,13 @@ def answer_question(
         generated.sql,
         max_rows=settings.sql_max_rows,
         max_subquery_depth=settings.sql_max_subquery_depth,
+        schema=schema,
     )
     if not validation.ok:
         log.info("Rejected generated SQL: %s", validation.reason)
         return AskResult(
             question=question,
+            source=schema.name,
             sql=generated.sql,
             confidence=LOW,
             assumptions=assumptions,
@@ -152,6 +158,7 @@ def answer_question(
         log.warning("Execution failed: %s", exc)
         return AskResult(
             question=question,
+            source=schema.name,
             sql=validation.sql,
             confidence=LOW,
             assumptions=assumptions,
@@ -182,6 +189,7 @@ def answer_question(
 
     return AskResult(
         question=question,
+        source=schema.name,
         sql=validation.sql,
         columns=columns,
         rows=rows,

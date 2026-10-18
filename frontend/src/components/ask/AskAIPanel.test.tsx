@@ -24,6 +24,7 @@ const happy: AskResponse = {
   warnings: [],
   rejected: false,
   reason: null,
+  source: "postgres",
 };
 
 function mockAsk(mutateAsync: ReturnType<typeof vi.fn>) {

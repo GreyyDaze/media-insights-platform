@@ -11,7 +11,8 @@ from .retrieval import (
     build_retriever,
     index_documents,
 )
-from .schema import ALLOWED_TABLES, schema_context
+from .router import choose_schema
+from .schema import ALLOWED_TABLES, BIGQUERY_SCHEMA, POSTGRES_SCHEMA, Schema, schema_context
 from .semantic import GLOSSARY, normalize_question
 from .validator import ValidationResult, validate_sql
 
@@ -35,6 +36,10 @@ __all__ = [
     "build_retriever",
     "index_documents",
     "ALLOWED_TABLES",
+    "BIGQUERY_SCHEMA",
+    "POSTGRES_SCHEMA",
+    "Schema",
+    "choose_schema",
     "schema_context",
     "GLOSSARY",
     "normalize_question",

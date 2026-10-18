@@ -40,6 +40,14 @@ class ApiSettings(BaseSettings):
     sql_max_subquery_depth: int = Field(default=2, ge=0)
     sql_statement_timeout_ms: int = Field(default=10_000, ge=1)
 
+    # --- BigQuery (deep / full-grain analysis) ------------------------------
+    # When ``bigquery_project`` is set the assistant can route deep questions to
+    # the warehouse; otherwise Ask stays Postgres-only.
+    bigquery_project: str | None = None
+    bigquery_dataset: str = "media_insights"
+    bigquery_credentials_file: str | None = None
+    bigquery_max_bytes_billed: int | None = None
+
     # --- Retrieval (RAG over schema/glossary/examples) ----------------------
     nl2sql_rag_enabled: bool = True
     nl2sql_retrieval_backend: str = "memory"  # memory | pgvector
@@ -51,7 +59,12 @@ class ApiSettings(BaseSettings):
     log_level: str = "INFO"
     log_format: LogFormat = LogFormat.CONSOLE
 
-    @field_validator("openai_api_key", mode="before")
+    @field_validator(
+        "openai_api_key",
+        "bigquery_project",
+        "bigquery_credentials_file",
+        mode="before",
+    )
     @classmethod
     def _blank_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
@@ -68,6 +81,10 @@ class ApiSettings(BaseSettings):
     @property
     def llm_enabled(self) -> bool:
         return self.openai_api_key is not None
+
+    @property
+    def bigquery_enabled(self) -> bool:
+        return self.bigquery_project is not None
 
 
 @lru_cache(maxsize=1)

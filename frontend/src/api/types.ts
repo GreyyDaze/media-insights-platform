@@ -42,4 +42,6 @@ export interface AskResponse {
   warnings: string[];
   rejected: boolean;
   reason: string | null;
+  /** Which data source answered: `postgres` (serving) or `bigquery` (warehouse). */
+  source: string;
 }

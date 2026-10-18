@@ -42,6 +42,15 @@ jobs:
           GCP_PROJECT: ${{ vars.GCP_PROJECT }}
           GCP_DATASET: ${{ vars.GCP_DATASET }}
 
+      # Reload the warehouse: raw source files + clean dimensions (full grain).
+      - name: Load warehouse (BigQuery)
+        run: python -m insights_etl run --source kaggle --target bigquery
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+          GCP_DATASET: ${{ vars.GCP_DATASET }}
+
       - name: Refresh materialized views
         run: python -m insights_etl refresh
         env:

@@ -20,9 +20,7 @@ from dataclasses import dataclass, field
 import sqlglot
 from sqlglot import exp
 
-from .schema import ALLOWED_TABLES, allowed_columns
-
-_DIALECT = "postgres"
+from .schema import POSTGRES_SCHEMA, Schema
 
 # Node keys that must never appear, regardless of nesting.
 _FORBIDDEN_KEYS = {
@@ -73,27 +71,31 @@ def _alias_names(expression: exp.Expression) -> set[str]:
     return {a.alias.lower() for a in expression.find_all(exp.Alias) if a.alias}
 
 
-def _check_tables(expression: exp.Expression, ctes: set[str]) -> tuple[set[str], str | None]:
+def _check_tables(
+    expression: exp.Expression, ctes: set[str], schema: Schema
+) -> tuple[set[str], str | None]:
     used: set[str] = set()
     for table in expression.find_all(exp.Table):
         name = table.name.lower()
         if not name or name in ctes:
             continue
-        if name not in ALLOWED_TABLES:
+        if name not in schema.tables:
             return used, f"Unknown table referenced: {table.name!r}"
         used.add(name)
     return used, None
 
 
-def _check_columns(expression: exp.Expression, aliases: set[str]) -> str | None:
-    known = allowed_columns() | aliases
+def _check_columns(
+    expression: exp.Expression, aliases: set[str], schema: Schema
+) -> str | None:
+    known = schema.allowed_columns() | aliases
     for column in expression.find_all(exp.Column):
         name = column.name.lower()
         if not name:
             continue
         table = (column.table or "").lower()
-        if table and table in ALLOWED_TABLES:
-            if name not in {c.lower() for c in ALLOWED_TABLES[table]} and name not in aliases:
+        if table and table in schema.tables:
+            if name not in {c.lower() for c in schema.tables[table]} and name not in aliases:
                 return f"Unknown column {name!r} on table {table!r}"
             continue
         if name not in known:
@@ -106,13 +108,14 @@ def validate_sql(
     *,
     max_rows: int,
     max_subquery_depth: int,
+    schema: Schema = POSTGRES_SCHEMA,
 ) -> ValidationResult:
-    """Validate and normalize a generated SQL string."""
+    """Validate and normalize a generated SQL string against ``schema``."""
     if not sql or not sql.strip():
         return ValidationResult(ok=False, reason="Empty SQL.")
 
     try:
-        statements = sqlglot.parse(sql, read=_DIALECT)
+        statements = sqlglot.parse(sql, read=schema.dialect)
     except sqlglot.errors.ParseError as exc:
         return ValidationResult(ok=False, reason=f"Could not parse SQL: {exc}")
 
@@ -140,11 +143,11 @@ def validate_sql(
             )
 
     ctes = _cte_names(expression)
-    tables, table_error = _check_tables(expression, ctes)
+    tables, table_error = _check_tables(expression, ctes, schema)
     if table_error:
         return ValidationResult(ok=False, reason=table_error, tables=tables)
 
-    column_error = _check_columns(expression, _alias_names(expression))
+    column_error = _check_columns(expression, _alias_names(expression), schema)
     if column_error:
         return ValidationResult(ok=False, reason=column_error, tables=tables)
 
@@ -176,7 +179,7 @@ def validate_sql(
 
     return ValidationResult(
         ok=True,
-        sql=expression.sql(dialect=_DIALECT),
+        sql=expression.sql(dialect=schema.dialect),
         warnings=warnings,
         tables=tables,
         limit_injected=limit_injected,

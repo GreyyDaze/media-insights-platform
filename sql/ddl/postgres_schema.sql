@@ -39,13 +39,8 @@ CREATE TABLE IF NOT EXISTS credits (
     department   TEXT
 );
 
-CREATE TABLE IF NOT EXISTS ratings_daily (
-    title_id      BIGINT NOT NULL REFERENCES titles(title_id) ON DELETE CASCADE,
-    rating_date   DATE   NOT NULL,
-    avg_rating    NUMERIC(4,2),
-    vote_count    INTEGER,
-    PRIMARY KEY (title_id, rating_date)
-);
+-- NOTE: full-grain ``ratings_daily`` history lives in BigQuery (the warehouse),
+-- not the serving layer. It is intentionally absent from this schema.
 
 -- --- Sync state (incremental ingestion bookkeeping) ------------------------
 -- Tiny key/value table holding cursors like the last successful TMDB sync
@@ -64,7 +59,6 @@ CREATE INDEX IF NOT EXISTS idx_title_genres_genre  ON title_genres (genre_id);
 CREATE INDEX IF NOT EXISTS idx_credits_title       ON credits (title_id);
 CREATE INDEX IF NOT EXISTS idx_credits_person      ON credits (person_name);
 CREATE INDEX IF NOT EXISTS idx_credits_dept_role   ON credits (department, role);
-CREATE INDEX IF NOT EXISTS idx_ratings_daily_date  ON ratings_daily (rating_date);
 
 -- --- Convenience view: titles with their genres as an array ----------------
 -- Matches the PRD's `titles.genre[]` access pattern so downstream SQL can

@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import pytest
+from insights_api.services.nl2sql.schema import BIGQUERY_SCHEMA
 from insights_api.services.nl2sql.validator import validate_sql
 
 
 def _validate(sql: str, max_rows: int = 1000, depth: int = 2):
     return validate_sql(sql, max_rows=max_rows, max_subquery_depth=depth)
+
+
+def _validate_bq(sql: str, max_rows: int = 1000, depth: int = 2):
+    return validate_sql(
+        sql, max_rows=max_rows, max_subquery_depth=depth, schema=BIGQUERY_SCHEMA
+    )
 
 
 @pytest.mark.parametrize(
@@ -81,3 +88,23 @@ def test_deep_subqueries_are_rejected():
 def test_cte_names_are_not_treated_as_tables():
     result = _validate("WITH x AS (SELECT title_id FROM titles) SELECT * FROM x")
     assert result.ok is True
+
+
+def test_bigquery_schema_accepts_full_grain_tables():
+    result = _validate_bq(
+        "SELECT userid, count(*) FROM raw_ratings GROUP BY userid ORDER BY 2 DESC LIMIT 5"
+    )
+    assert result.ok is True
+    assert "raw_ratings" in result.tables
+
+
+def test_bigquery_schema_rejects_unknown_column():
+    result = _validate_bq("SELECT secret FROM raw_ratings")
+    assert result.ok is False
+    assert "Unknown column" in (result.reason or "")
+
+
+def test_serving_schema_rejects_warehouse_only_table():
+    result = _validate("SELECT * FROM raw_ratings")
+    assert result.ok is False
+    assert "Unknown table" in (result.reason or "")

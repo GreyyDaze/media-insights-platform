@@ -64,10 +64,17 @@ class Settings(BaseSettings):
     credits_csv: str = "credits.csv"
     ratings_csv: str = "ratings.csv"
     links_csv: str = "links.csv"
+    keywords_csv: str = "keywords.csv"
 
     synthetic_titles: int = Field(default=20_000, ge=1)
     synthetic_seed: int = 42
     synthetic_ratings_daily: bool = True
+
+    # The serving layer no longer stores full-grain ratings, and the warehouse
+    # keeps the raw per-user ratings instead, so ``ratings_daily`` is not
+    # materialized from real CSVs. Enable only if you specifically want the
+    # aggregated table.
+    build_ratings_daily: bool = False
 
     # --- TMDB API (incremental sync) ---------------------------------------
     tmdb_api_key: str | None = None
@@ -124,6 +131,10 @@ class Settings(BaseSettings):
     @property
     def links_csv_path(self) -> Path:
         return self.data_raw_dir / self.links_csv
+
+    @property
+    def keywords_csv_path(self) -> Path:
+        return self.data_raw_dir / self.keywords_csv
 
     @property
     def has_kaggle_credentials(self) -> bool:

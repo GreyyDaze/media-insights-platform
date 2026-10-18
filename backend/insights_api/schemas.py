@@ -48,6 +48,7 @@ class AskResponse(BaseModel):
     warnings: list[str] = Field(default_factory=list)
     rejected: bool = False
     reason: str | None = None
+    source: str = "postgres"
 
 
 class ErrorResponse(BaseModel):

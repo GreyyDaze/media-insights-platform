@@ -41,6 +41,11 @@ function AssistantAnswer({ result }: { result: AskResponse }): ReactNode {
     <>
       <div className="chat-bubble__head">
         <ConfidenceBadge confidence={result.confidence} />
+        {result.source === "bigquery" ? (
+          <span className="ask__source" title="Answered from the BigQuery warehouse">
+            warehouse
+          </span>
+        ) : null}
       </div>
       {result.sql ? <SQLDisplay sql={result.sql} /> : null}
       <ResultChart columns={result.columns} rows={result.rows} />
