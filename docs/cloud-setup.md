@@ -116,7 +116,6 @@ fastapi cloud env set REDIS_URL "rediss://…" --secret
 fastapi cloud env set OPENAI_API_KEY "<groq-key>" --secret
 fastapi cloud env set OPENAI_BASE_URL "https://api.groq.com/openai/v1"
 fastapi cloud env set OPENAI_MODEL "openai/gpt-oss-120b"
-fastapi cloud env set CACHE_ENABLED "true"
 fastapi cloud env set CACHE_TTL_SECONDS "300"
 fastapi cloud env set API_CORS_ORIGINS "https://<your-frontend>.vercel.app"
 ```
