@@ -15,20 +15,21 @@ from .local_csv import LocalCsvExtractor
 
 log = logging.getLogger(__name__)
 
-# Sentinel files; if any of these already exist we skip the download.
-_EXPECTED = ("tmdb_5000_movies.csv", "tmdb_5000_credits.csv")
-
-
 class KaggleExtractor:
     name = "kaggle"
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
+    @property
+    def _expected(self) -> tuple[str, ...]:
+        """Sentinel files; if any already exist we skip the download."""
+        return (self.settings.movies_csv, self.settings.credits_csv)
+
     def _ensure_downloaded(self) -> None:
         raw_dir = self.settings.data_raw_dir
         raw_dir.mkdir(parents=True, exist_ok=True)
-        if any((raw_dir / name).exists() for name in _EXPECTED):
+        if any((raw_dir / name).exists() for name in self._expected):
             log.info("Dataset already present in %s; skipping download.", raw_dir)
             return
 

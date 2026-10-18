@@ -10,6 +10,7 @@ Design notes
 
 from __future__ import annotations
 
+import ast
 import json
 import logging
 import math
@@ -49,6 +50,9 @@ def safe_parse(value: object) -> tuple[list, bool]:
     Returns ``(items, ok)``. ``ok`` is ``False`` only when the value looks like
     it should be JSON but cannot be parsed; ``None``/empty is treated as an
     empty-but-valid list.
+
+    Handles both strict JSON (``[{"id": 1}]``) and the single-quoted Python
+    literals (``[{'id': 1}]``) that some TMDB Kaggle exports use.
     """
     if value is None:
         return [], True
@@ -64,7 +68,10 @@ def safe_parse(value: object) -> tuple[list, bool]:
     try:
         parsed = json.loads(text)
     except (json.JSONDecodeError, ValueError):
-        return [], False
+        try:
+            parsed = ast.literal_eval(text)
+        except (ValueError, SyntaxError):
+            return [], False
     return (parsed, True) if isinstance(parsed, list) else ([], False)
 
 

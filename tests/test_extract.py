@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from insights_etl.config import Settings, SourceKind
 from insights_etl.extract import build_extractor
 from insights_etl.extract.base import RawData
@@ -43,10 +44,15 @@ def test_synthetic_ratings_toggle():
     assert off.ratings_daily is None
 
 
-def test_factory_auto_falls_back_to_synthetic(tmp_path):
-    settings = _settings(etl_source=SourceKind.AUTO, data_raw_dir=tmp_path)
-    extractor = build_extractor(settings)
-    assert extractor.name == "synthetic"
+def test_factory_auto_requires_a_real_source(tmp_path):
+    settings = _settings(
+        etl_source=SourceKind.AUTO,
+        data_raw_dir=tmp_path,
+        kaggle_username=None,
+        kaggle_key=None,
+    )
+    with pytest.raises(RuntimeError):
+        build_extractor(settings)
 
 
 def test_synthetic_end_to_end_normalizes():

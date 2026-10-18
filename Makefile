@@ -1,17 +1,19 @@
 PY ?= python3
 VENV := .venv
 BIN := $(VENV)/bin
+LOCAL_DATABASE_URL ?= postgresql+psycopg2://insights:insights@localhost:5432/insights
 
-.PHONY: help setup deps-gcp deps-kaggle db-up db-down load-data load-data-synthetic sync mv refresh explain api frontend frontend-test frontend-build test lint clean
+.PHONY: help setup deps-gcp deps-kaggle db-up db-down load-data load-data-local load-data-synthetic sync mv refresh explain api frontend frontend-test frontend-build test lint clean
 
 help:
 	@echo "Targets:"
 	@echo "  setup                 Create venv and install deps (editable + dev)"
 	@echo "  deps-gcp              Install the optional BigQuery extra (google-cloud-bigquery)"
 	@echo "  deps-kaggle           Install the optional Kaggle extra (kaggle)"
-	@echo "  db-up                 Start Postgres via docker compose"
-	@echo "  db-down               Stop Postgres"
+	@echo "  db-up                 Start Postgres + Redis via docker compose"
+	@echo "  db-down               Stop Postgres + Redis"
 	@echo "  load-data             Run ETL using ETL_SOURCE from .env"
+	@echo "  load-data-local       Run ETL against local Docker Postgres only"
 	@echo "  load-data-synthetic   Run ETL with the synthetic generator"
 	@echo "  sync                  Incremental TMDB API sync (changed titles only)"
 	@echo "  mv                    Build analytical materialized views"
@@ -37,13 +39,16 @@ deps-kaggle:
 	$(BIN)/python -m pip install -e ".[kaggle]"
 
 db-up:
-	docker compose up -d postgres
+	docker compose up -d postgres redis
 
 db-down:
 	docker compose down
 
 load-data:
 	$(BIN)/python -m insights_etl run
+
+load-data-local:
+	DATABASE_URL="$(LOCAL_DATABASE_URL)" $(BIN)/python -m insights_etl run --target postgres
 
 load-data-synthetic:
 	ETL_SOURCE=synthetic $(BIN)/python -m insights_etl run

@@ -6,7 +6,8 @@ larger corpora; it is selected via ``NL2SQL_RETRIEVAL_BACKEND=pgvector`` and
 reads the ``nl2sql_documents`` table that :func:`index_documents` populates.
 
 Both backends satisfy the same :class:`Retriever` protocol, so the pipeline —
-and its tests — do not care which one is active.
+and its tests — do not care which one is active. When RAG is disabled the
+caller simply passes no retriever to the pipeline.
 """
 
 from __future__ import annotations
@@ -27,13 +28,6 @@ _VECTOR_TABLE = "nl2sql_documents"
 
 class Retriever(Protocol):
     def retrieve(self, query: str, k: int = 6) -> list[RetrievedDoc]: ...
-
-
-class NullRetriever:
-    """Used when retrieval is disabled; returns no context."""
-
-    def retrieve(self, query: str, k: int = 6) -> list[RetrievedDoc]:
-        return []
 
 
 def _dot(a: Sequence[float], b: Sequence[float]) -> float:
@@ -131,15 +125,12 @@ def index_documents(
 
 def build_retriever(
     *,
-    enabled: bool = True,
     backend: str = "memory",
     embedding_backend: str = "hashing",
     dim: int = 256,
     engine: Engine | None = None,
 ) -> Retriever:
-    """Construct the configured retriever (defaults to in-memory, offline)."""
-    if not enabled:
-        return NullRetriever()
+    """Construct the configured retriever (defaults to in-memory)."""
     embedder = build_embedder(embedding_backend, dim)
     if backend == "pgvector":
         if engine is None:

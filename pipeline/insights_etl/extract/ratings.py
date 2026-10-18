@@ -29,6 +29,10 @@ _MOVIE_ALIASES = ("movieid", "movie_id", "title_id", "id")
 _RATING_ALIASES = ("rating", "score", "avg_rating")
 _TIME_ALIASES = ("timestamp", "rating_date", "date")
 
+# links.csv (MovieLens ``movieId`` -> TMDB id) column aliases.
+_LINK_MOVIE_ALIASES = ("movieid", "movie_id", "id")
+_LINK_TMDB_ALIASES = ("tmdbid", "tmdb_id", "title_id")
+
 _OUTPUT_COLUMNS = list(TABLES[RATINGS_DAILY].columns)
 
 
@@ -40,8 +44,46 @@ def _empty() -> pd.DataFrame:
     return pd.DataFrame({col: pd.Series(dtype="object") for col in TABLES[RATINGS_DAILY].columns})
 
 
-def aggregate_user_ratings(path: Path, *, chunk_size: int = 1_000_000) -> pd.DataFrame:
-    """Read raw user ratings and return the daily per-title rollup."""
+def load_movie_id_map(path: Path) -> dict[int, int]:
+    """Read ``links.csv`` into a ``{movieId: tmdbId}`` map.
+
+    The Kaggle ``ratings.csv`` is keyed by MovieLens ``movieId``; the warehouse is
+    keyed by TMDB ``title_id``. ``links.csv`` is the bridge between them. Rows
+    without a usable TMDB id are skipped.
+    """
+    if not path.exists():
+        raise FileNotFoundError(f"Links CSV not found at {path}.")
+
+    df = pd.read_csv(path, low_memory=False)
+    lookup = {str(c).strip().lower(): c for c in df.columns}
+    movie_col = _first_present(lookup, _LINK_MOVIE_ALIASES)
+    tmdb_col = _first_present(lookup, _LINK_TMDB_ALIASES)
+    if movie_col is None or tmdb_col is None:
+        raise ValueError(
+            f"{path.name} is missing a movieId/tmdbId column; found {list(df.columns)}"
+        )
+
+    pairs = pd.DataFrame(
+        {
+            "movie_id": pd.to_numeric(df[movie_col], errors="coerce"),
+            "tmdb_id": pd.to_numeric(df[tmdb_col], errors="coerce"),
+        }
+    ).dropna()
+    return {int(m): int(t) for m, t in zip(pairs["movie_id"], pairs["tmdb_id"], strict=True)}
+
+
+def aggregate_user_ratings(
+    path: Path,
+    *,
+    id_map: dict[int, int] | None = None,
+    chunk_size: int = 1_000_000,
+) -> pd.DataFrame:
+    """Read raw user ratings and return the daily per-title rollup.
+
+    ``id_map`` (typically from :func:`load_movie_id_map`) translates the raw
+    ``movieId`` into the warehouse's TMDB ``title_id``. When omitted the raw id
+    is used as-is (the offline tests key ratings directly by title).
+    """
     if not path.exists():
         raise FileNotFoundError(f"Ratings CSV not found at {path}.")
 
@@ -58,9 +100,13 @@ def aggregate_user_ratings(path: Path, *, chunk_size: int = 1_000_000) -> pd.Dat
                 f"(movieId/rating/timestamp); found {list(chunk.columns)}"
             )
 
+        movie_ids = pd.to_numeric(chunk[movie_col], errors="coerce")
+        if id_map is not None:
+            movie_ids = movie_ids.map(id_map)
+
         frame = pd.DataFrame(
             {
-                "title_id": pd.to_numeric(chunk[movie_col], errors="coerce"),
+                "title_id": movie_ids,
                 "rating": pd.to_numeric(chunk[rating_col], errors="coerce"),
                 "ts": chunk[time_col],
             }

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from fakes import NullRetriever
 from insights_api.services.nl2sql.documents import build_corpus, render_context
 from insights_api.services.nl2sql.embedding import HashingEmbedder
-from insights_api.services.nl2sql.retrieval import InMemoryRetriever, NullRetriever
+from insights_api.services.nl2sql.retrieval import InMemoryRetriever
 
 
 def test_corpus_covers_schema_glossary_and_examples():

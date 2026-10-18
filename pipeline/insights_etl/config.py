@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     movies_csv: str = "movies_metadata.csv"
     credits_csv: str = "credits.csv"
     ratings_csv: str = "ratings.csv"
+    links_csv: str = "links.csv"
 
     synthetic_titles: int = Field(default=20_000, ge=1)
     synthetic_seed: int = 42
@@ -119,6 +120,10 @@ class Settings(BaseSettings):
     @property
     def ratings_csv_path(self) -> Path:
         return self.data_raw_dir / self.ratings_csv
+
+    @property
+    def links_csv_path(self) -> Path:
+        return self.data_raw_dir / self.links_csv
 
     @property
     def has_kaggle_credentials(self) -> bool:

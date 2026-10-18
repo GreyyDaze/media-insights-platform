@@ -59,17 +59,16 @@ CACHE_TTL_SECONDS=300
 The API degrades gracefully to an in-process cache if Redis is unreachable, so
 this step is optional but recommended.
 
-## 3. LLM — Groq (optional)
+## 3. LLM — Groq (required)
 
-Groq is OpenAI-compatible. Create an API key and point the assistant at it:
+Groq is OpenAI-compatible. Create an API key and point the assistant at it.
+The API refuses to start without it:
 
 ```dotenv
 OPENAI_API_KEY=<groq-key>
 OPENAI_BASE_URL=https://api.groq.com/openai/v1
 OPENAI_MODEL=openai/gpt-oss-120b
 ```
-
-Leave `OPENAI_API_KEY` blank to use the offline rule-based generator.
 
 ## 4. Load the data into cloud Postgres
 

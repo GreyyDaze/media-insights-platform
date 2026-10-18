@@ -21,6 +21,7 @@ from insights_etl.transform.normalize import normalize, safe_parse
         ("", [], True),
         ("   ", [], True),
         ('[{"id": 1, "name": "Action"}]', [{"id": 1, "name": "Action"}], True),
+        ("[{'id': 1, 'name': 'Action'}]", [{"id": 1, "name": "Action"}], True),
         ("not-json", [], False),
         ('{"a": 1}', [], False),  # valid JSON but not a list
         ([1, 2, 3], [1, 2, 3], True),

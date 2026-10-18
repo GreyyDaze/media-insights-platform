@@ -30,7 +30,6 @@ class ApiSettings(BaseSettings):
     # --- Data stores --------------------------------------------------------
     database_url: str = "postgresql+psycopg2://insights:insights@localhost:5432/insights"
     redis_url: str = "redis://localhost:6379/0"
-    cache_enabled: bool = True
     cache_ttl_seconds: int = Field(default=300, ge=0)
 
     # --- NL -> SQL assistant ------------------------------------------------

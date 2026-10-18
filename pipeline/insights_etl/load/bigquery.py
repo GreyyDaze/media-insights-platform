@@ -1,8 +1,9 @@
-"""Optional BigQuery loader.
+"""BigQuery loader.
 
-Activated only when ``GCP_PROJECT`` is set. BigQuery is the analytical store
-of record; PostgreSQL holds the pre-aggregated serving layer. The tables are
-loaded with ``WRITE_TRUNCATE`` so each run replaces the previous snapshot.
+BigQuery is the analytical store of record; PostgreSQL holds the pre-aggregated
+serving layer. The tables are loaded with ``WRITE_TRUNCATE`` so each run
+replaces the previous snapshot. Selecting this target without ``GCP_PROJECT``
+configured raises rather than silently skipping.
 
 Requires the optional dependency: ``pip install -e ".[gcp]"``.
 """
@@ -53,10 +54,11 @@ def _prepare(df: pd.DataFrame, schema: list[tuple[str, str]]) -> pd.DataFrame:
 
 
 def load_bigquery(data: NormalizedData, settings: Settings) -> dict[str, int]:
-    """Load all tables into BigQuery. No-op (returns ``{}``) if unconfigured."""
+    """Load all tables into BigQuery, raising if it is not configured."""
     if not settings.has_bigquery_config:
-        log.info("BigQuery not configured (GCP_PROJECT empty); skipping.")
-        return {}
+        raise RuntimeError(
+            "BigQuery target requested but GCP_PROJECT is not set."
+        )
 
     try:
         from google.cloud import bigquery

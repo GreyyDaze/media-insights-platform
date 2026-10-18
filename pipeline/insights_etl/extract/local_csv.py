@@ -12,7 +12,7 @@ import pandas as pd
 
 from ..config import Settings
 from .base import RawData
-from .ratings import aggregate_user_ratings
+from .ratings import aggregate_user_ratings, load_movie_id_map
 
 log = logging.getLogger(__name__)
 
@@ -44,8 +44,18 @@ class LocalCsvExtractor:
         ratings = None
         ratings_path = self.settings.ratings_csv_path
         if ratings_path.exists():
+            id_map = None
+            links_path = self.settings.links_csv_path
+            if links_path.exists():
+                log.info("Mapping ratings movieId -> TMDB id via %s", links_path)
+                id_map = load_movie_id_map(links_path)
+            else:
+                log.warning(
+                    "No links CSV at %s; assuming ratings movieId is already a TMDB id.",
+                    links_path,
+                )
             log.info("Aggregating user ratings CSV: %s", ratings_path)
-            ratings = aggregate_user_ratings(ratings_path)
+            ratings = aggregate_user_ratings(ratings_path, id_map=id_map)
         else:
             log.info("No ratings CSV at %s; ratings_daily will be empty.", ratings_path)
 

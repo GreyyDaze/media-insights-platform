@@ -16,7 +16,9 @@ log = logging.getLogger(__name__)
 def build_extractor(settings: Settings) -> Extractor:
     """Resolve the configured source into a concrete extractor.
 
-    ``auto`` prefers, in order: local CSVs -> Kaggle download -> synthetic.
+    ``auto`` prefers, in order: local CSVs -> Kaggle download. It never falls
+    back to synthetic data; use ``ETL_SOURCE=synthetic`` to request that
+    explicitly.
     """
     kind = settings.etl_source
 
@@ -34,5 +36,8 @@ def build_extractor(settings: Settings) -> Extractor:
     if settings.has_kaggle_credentials:
         log.info("ETL_SOURCE=auto -> no local CSVs, using Kaggle.")
         return KaggleExtractor(settings)
-    log.info("ETL_SOURCE=auto -> falling back to synthetic generator.")
-    return SyntheticExtractor(settings)
+    raise RuntimeError(
+        "No data source available: place the dataset CSVs in "
+        f"{settings.data_raw_dir}, set KAGGLE_USERNAME/KAGGLE_KEY, or run with "
+        "ETL_SOURCE=synthetic."
+    )

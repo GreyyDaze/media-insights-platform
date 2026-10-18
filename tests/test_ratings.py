@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 import pytest
-from insights_etl.extract.ratings import aggregate_user_ratings
+from insights_etl.extract.ratings import aggregate_user_ratings, load_movie_id_map
 
 
 def _write(tmp_path, rows: list[tuple[int, int, float, int]]):
@@ -50,3 +50,30 @@ def test_missing_columns_raise(tmp_path):
 def test_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         aggregate_user_ratings(tmp_path / "nope.csv")
+
+
+def _write_links(tmp_path, rows: list[tuple[int, str, int]]):
+    path = tmp_path / "links.csv"
+    pd.DataFrame(rows, columns=["movieId", "imdbId", "tmdbId"]).to_csv(path, index=False)
+    return path
+
+
+def test_id_map_translates_movielens_to_tmdb(tmp_path):
+    # movieId 10 is a MovieLens id; links maps it to TMDB id 500.
+    ratings = _write(tmp_path, [(1, 10, 5.0, 1_600_000_000)])
+    id_map = load_movie_id_map(_write_links(tmp_path, [(10, "tt1", 500)]))
+    daily = aggregate_user_ratings(ratings, id_map=id_map)
+    assert daily["title_id"].tolist() == [500]
+
+
+def test_id_map_drops_rows_without_a_tmdb_id(tmp_path):
+    # movieId 20 has no tmdbId; its rating must be dropped, not mis-keyed.
+    ratings = _write(tmp_path, [(1, 10, 5.0, 1_600_000_000), (1, 20, 9.0, 1_600_000_000)])
+    id_map = load_movie_id_map(_write_links(tmp_path, [(10, "tt1", 500)]))
+    daily = aggregate_user_ratings(ratings, id_map=id_map)
+    assert daily["title_id"].tolist() == [500]
+
+
+def test_load_movie_id_map_missing_file_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_movie_id_map(tmp_path / "nope.csv")

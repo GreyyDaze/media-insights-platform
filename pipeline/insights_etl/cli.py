@@ -83,12 +83,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.source:
         settings = settings.model_copy(update={"etl_source": SourceKind(args.source)})
 
-    # If we know the generator will be used, cap it so --limit actually saves work.
-    will_generate = settings.etl_source is SourceKind.SYNTHETIC or (
-        settings.etl_source is SourceKind.AUTO
-        and not settings.movies_csv_path.exists()
-        and not settings.has_kaggle_credentials
-    )
+    # If the synthetic generator will be used, cap it so --limit saves work.
+    will_generate = settings.etl_source is SourceKind.SYNTHETIC
     if args.limit and will_generate:
         settings = settings.model_copy(
             update={"synthetic_titles": min(settings.synthetic_titles, args.limit)}

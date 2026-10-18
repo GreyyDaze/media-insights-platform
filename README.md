@@ -157,8 +157,9 @@ extract  →  transform  →  load
 ```
 
 - **extract** — pluggable. `auto` prefers local CSVs in `data/raw`, then a Kaggle
-  download, then a deterministic synthetic generator. Raw data keeps its source
-  shape (including JSON-encoded `genres`/`cast`/`crew`).
+  download, and otherwise **raises** — pass `--source synthetic` for the
+  deterministic generator explicitly. Raw data keeps its source shape (including
+  JSON-encoded `genres`/`cast`/`crew`).
 - **transform** — parses/validates into five normalized tables (`titles`,
   `genres`, `title_genres`, `credits`, `ratings_daily`), enforces the schema
   contract, and reports data-quality counts.
@@ -325,7 +326,7 @@ more importantly, how I reviewed and corrected their output.
 
 ```bash
 make setup                # create .venv, install package + dev deps
-make db-up                # start Postgres via Docker
+make db-up                # start Postgres + Redis via Docker
 cp .env.example .env
 make load-data-synthetic  # offline; or `make load-data` for the real dataset
 docker compose up         # Postgres + Redis + API  →  API on :8000/docs

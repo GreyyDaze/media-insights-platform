@@ -1,8 +1,9 @@
 """API contract + integration tests.
 
 Opt-in via ``IT_DATABASE_URL``. Loads a small dataset, builds the analytical
-views, and exercises the HTTP surface with FastAPI's TestClient. The NL->SQL
-generator is swapped for a stub so no network/LLM is required.
+views, and exercises the HTTP surface with FastAPI's TestClient. A ``Runtime``
+with test doubles (in-memory cache, stub generator) is injected so no Redis,
+network or LLM is required.
 """
 
 from __future__ import annotations
@@ -11,10 +12,11 @@ import os
 from types import SimpleNamespace
 
 import pytest
+from fakes import MemoryCache
 from fastapi.testclient import TestClient
-from insights_api.cache import MemoryCache
-from insights_api.deps import get_engine, get_generator, get_summarizer
-from insights_api.main import create_app
+from insights_api.config import get_api_settings
+from insights_api.deps import get_generator, get_summarizer
+from insights_api.main import Runtime, create_app
 from insights_api.services.nl2sql.generation import GeneratedQuery
 from insights_etl.analytics import create_materialized_views
 from insights_etl.config import Settings, SourceKind
@@ -54,14 +56,20 @@ def api():
     engine = create_engine(DB_URL, future=True)
     create_materialized_views(engine)
 
-    app = create_app()
-    app.dependency_overrides[get_engine] = lambda: engine
     stub = StubClient("SELECT month, releases, total_revenue FROM mv_seasonal ORDER BY month")
+    runtime = Runtime(
+        settings=get_api_settings(),
+        engine=engine,
+        cache=MemoryCache(),
+        generator=stub,
+        summarizer=stub,
+        retriever=None,
+    )
+    app = create_app(runtime=runtime)
     app.dependency_overrides[get_generator] = lambda: stub
     app.dependency_overrides[get_summarizer] = lambda: stub
 
     with TestClient(app) as client:
-        app.state.cache = MemoryCache()
         yield SimpleNamespace(client=client, app=app, engine=engine)
 
 

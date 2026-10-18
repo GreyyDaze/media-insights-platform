@@ -4,50 +4,80 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from insights_etl.logging_setup import configure_logging
+from sqlalchemy import Engine
 
 from . import __version__
-from .cache import build_cache
+from .cache import Cache, build_cache
 from .config import ApiSettings, get_api_settings
 from .db import build_engine
 from .errors import register_exception_handlers
 from .routers import analytics, ask, health
-from .services.nl2sql import build_client, build_retriever
+from .services.nl2sql import Retriever, SqlGenerator, Summarizer, build_client, build_retriever
 
 log = logging.getLogger("insights_api")
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    settings: ApiSettings = get_api_settings()
-    configure_logging(settings.log_level, settings.log_format)
+@dataclass
+class Runtime:
+    """Concrete resources wired onto ``app.state`` at startup."""
 
-    app.state.settings = settings
-    app.state.engine = build_engine(settings)
-    app.state.cache = build_cache(settings)
+    settings: ApiSettings
+    engine: Engine
+    cache: Cache
+    generator: SqlGenerator
+    summarizer: Summarizer
+    retriever: Retriever | None
 
+
+def build_runtime(settings: ApiSettings) -> Runtime:
+    """Build production resources, failing fast if any dependency is missing."""
+    engine = build_engine(settings)
     client = build_client(settings)
-    app.state.generator = client
-    app.state.summarizer = client
-    app.state.retriever = build_retriever(
-        enabled=settings.nl2sql_rag_enabled,
-        backend=settings.nl2sql_retrieval_backend,
-        embedding_backend=settings.nl2sql_embedding_backend,
-        dim=settings.nl2sql_embedding_dim,
-        engine=app.state.engine,
+    retriever = (
+        build_retriever(
+            backend=settings.nl2sql_retrieval_backend,
+            embedding_backend=settings.nl2sql_embedding_backend,
+            dim=settings.nl2sql_embedding_dim,
+            engine=engine,
+        )
+        if settings.nl2sql_rag_enabled
+        else None
+    )
+    return Runtime(
+        settings=settings,
+        engine=engine,
+        cache=build_cache(settings),
+        generator=client,
+        summarizer=client,
+        retriever=retriever,
     )
 
-    log.info("API ready (database=%s)", settings.database_url.split("@")[-1])
-    yield
-    app.state.engine.dispose()
 
+def create_app(runtime: Runtime | None = None) -> FastAPI:
+    settings = runtime.settings if runtime is not None else get_api_settings()
 
-def create_app() -> FastAPI:
-    settings = get_api_settings()
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        configure_logging(settings.log_level, settings.log_format)
+        rt = runtime if runtime is not None else build_runtime(settings)
+
+        app.state.settings = rt.settings
+        app.state.engine = rt.engine
+        app.state.cache = rt.cache
+        app.state.generator = rt.generator
+        app.state.summarizer = rt.summarizer
+        app.state.retriever = rt.retriever
+
+        log.info("API ready (database=%s)", rt.settings.database_url.split("@")[-1])
+        yield
+        rt.engine.dispose()
+
     app = FastAPI(
         title="Media Insights Platform API",
         version=__version__,

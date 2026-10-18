@@ -1,8 +1,10 @@
 # Local setup
 
 Run the whole Media Insights Platform on your machine: PostgreSQL + Redis in
-Docker, the Python ETL/API, and the React dashboard. No cloud accounts or API
-keys are required — the pipeline ships a deterministic synthetic dataset.
+Docker, the Python ETL/API, and the React dashboard. No cloud accounts are
+required — load data with the bundled deterministic synthetic dataset
+(`--source synthetic`). The API itself requires `OPENAI_API_KEY` and a reachable
+Redis, and fails fast at startup if either is missing.
 
 - **Backend tests/API:** Python ≥ 3.11
 - **Frontend:** Node ≥ 18 (Node 20+ recommended) and npm
@@ -40,7 +42,7 @@ work for local development:
 DATABASE_URL=postgresql+psycopg2://insights:insights@localhost:5432/insights
 REDIS_URL=redis://localhost:6379/0
 API_CORS_ORIGINS=http://localhost:5173
-OPENAI_API_KEY=            # leave blank to use the offline rule-based NL→SQL fallback
+OPENAI_API_KEY=            # required by the API; e.g. a Groq key for gpt-oss-120b
 ```
 
 > `.env` is git-ignored — never commit it.
@@ -48,8 +50,7 @@ OPENAI_API_KEY=            # leave blank to use the offline rule-based NL→SQL 
 ## 3. Start Postgres and Redis
 
 ```bash
-make db-up                       # Postgres only  (docker compose up -d postgres)
-docker compose up -d postgres redis   # or both services
+make db-up                       # docker compose up -d postgres redis
 ```
 
 This starts `insights-postgres` (`:5432`) and `insights-redis` (`:6379`) with
@@ -74,7 +75,7 @@ normalized tables, and builds the analytical materialized views.
 
 ```bash
 make deps-kaggle
-make load-data            # ETL_SOURCE picks local CSVs → Kaggle → synthetic
+make load-data            # ETL_SOURCE=auto picks local CSVs, else Kaggle
 ```
 
 Useful variants (the CLI is `python -m insights_etl …`):

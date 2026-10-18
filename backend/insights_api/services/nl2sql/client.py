@@ -1,13 +1,8 @@
-"""LLM clients for the NL->SQL assistant.
+"""LLM client for the NL->SQL assistant.
 
-Two interchangeable implementations of the same small interfaces:
-
-* :class:`OpenAIChatClient` - calls an OpenAI-compatible chat endpoint and
-  returns a strictly-parsed :class:`GeneratedQuery`.
-* :class:`HeuristicClient`   - deterministic offline fallback used when no API
-  key is configured (and by the test suite).
-
-Both only ever *propose* SQL; the validator decides whether it may run.
+:class:`OpenAIChatClient` calls an OpenAI-compatible chat endpoint and returns
+a strictly-parsed :class:`GeneratedQuery`. It only ever *proposes* SQL; the
+validator decides whether it may run. An API key is required.
 """
 
 from __future__ import annotations
@@ -92,59 +87,11 @@ class OpenAIChatClient:
         return self._chat(_SUMMARY_PROMPT, user).strip()
 
 
-class HeuristicClient:
-    """Offline, rule-based fallback so the feature works without an LLM key."""
-
-    _RULES: tuple[tuple[tuple[str, ...], str], ...] = (
-        (("franchise", "standalone"),
-         "SELECT segment, titles, avg_rating, avg_roi "
-         "FROM mv_franchise_vs_standalone ORDER BY segment"),
-        (("budget", "cohort"),
-         "SELECT budget_quartile, titles, avg_roi "
-         "FROM mv_budget_cohorts ORDER BY budget_quartile"),
-        (("season",),
-         "SELECT month, releases, total_revenue, avg_roi "
-         "FROM mv_seasonal ORDER BY avg_roi DESC"),
-        (("market share", "share"),
-         "SELECT year, genre, market_share_pct "
-         "FROM mv_market_share ORDER BY year, market_share_pct DESC"),
-        (("growth", "month over month", "momentum"),
-         "SELECT genre, month, mom_growth_pct "
-         "FROM mv_revenue_growth ORDER BY mom_growth_pct DESC"),
-        (("director",),
-         "SELECT director, film_index, title_id, career_avg_rating "
-         "FROM mv_director_trajectory ORDER BY career_avg_rating DESC"),
-        (("roi",),
-         "SELECT genre, release_year, median_roi, roi_rank "
-         "FROM mv_genre_roi ORDER BY median_roi DESC LIMIT 10"),
-        (("top", "rating", "rated"),
-         "SELECT title, release_year, rating, vote_count "
-         "FROM titles ORDER BY rating DESC, vote_count DESC LIMIT 10"),
-    )
-
-    def generate(self, question: str, schema: str, context: str) -> GeneratedQuery:
-        lowered = question.lower()
-        for keywords, sql in self._RULES:
-            if any(keyword in lowered for keyword in keywords):
-                return GeneratedQuery(sql=sql)
-        return GeneratedQuery(
-            sql=(
-                "SELECT title, release_year, rating, vote_count "
-                "FROM titles ORDER BY vote_count DESC LIMIT 10"
-            )
+def build_client(settings: ApiSettings) -> OpenAIChatClient:
+    """Return an LLM client, raising if no API key is configured."""
+    if not settings.openai_api_key:
+        raise RuntimeError(
+            "OPENAI_API_KEY is required for the NL->SQL assistant but is not set."
         )
-
-    def summarize(self, question: str, columns: list[str], rows: list[list]) -> str:
-        if not rows:
-            return "The query returned no rows."
-        head = ", ".join(f"{col}={rows[0][i]}" for i, col in enumerate(columns))
-        return f"Returned {len(rows)} rows. Top result: {head}."
-
-
-def build_client(settings: ApiSettings) -> SqlGenerator:
-    """Return an LLM client, or the heuristic fallback when unconfigured."""
-    if settings.llm_enabled:
-        log.info("NL->SQL: using OpenAI-compatible model %s", settings.openai_model)
-        return OpenAIChatClient(settings)
-    log.info("NL->SQL: no API key; using offline heuristic generator.")
-    return HeuristicClient()
+    log.info("NL->SQL: using OpenAI-compatible model %s", settings.openai_model)
+    return OpenAIChatClient(settings)
