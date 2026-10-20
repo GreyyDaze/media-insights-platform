@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Overview } from "@/api/types";
-import { formatCompact, formatCurrencyCompact, formatDecimal, formatInt } from "@/lib/format";
+import { formatCompact, formatCurrencyCompact, formatDecimal, formatInt, formatRoi } from "@/lib/format";
 import { EmptyState, ErrorState, LoadingState } from "./States";
 
 interface KPIRowProps {
@@ -26,7 +26,7 @@ function buildKpis(overview: Overview): Kpi[] {
     },
     {
       label: "Avg ROI",
-      value: `${formatDecimal(overview.avg_roi)}×`,
+      value: formatRoi(overview.avg_roi),
       hint: `avg rating ${formatDecimal(overview.avg_rating, 1)}`,
     },
     { label: "Top genre", value: overview.top_genre, hint: `${formatCompact(overview.total_genres)} genres` },

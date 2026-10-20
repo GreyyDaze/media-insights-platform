@@ -15,7 +15,9 @@ import type { DataSet } from "@/api/types";
 import { colorFor } from "@/lib/palette";
 import { formatYear } from "@/lib/dates";
 import { marketShareInsight } from "@/lib/insights";
+import { formatCompact, formatPercent } from "@/lib/format";
 import { pivotSeries } from "@/lib/series";
+import { CHART_AXIS, CHART_GRID, CHART_LEGEND, CHART_TOOLTIP } from "@/lib/chartTheme";
 import { ChartCard } from "../ChartCard";
 
 interface MarketShareChartProps {
@@ -49,14 +51,14 @@ export function MarketShareChart({
     >
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-          <XAxis dataKey="x" stroke="#A3A3A3" tick={{ fontSize: 12 }} tickFormatter={(value) => formatYear(Number(value))} />
-          <YAxis stroke="#A3A3A3" tick={{ fontSize: 12 }} width={48} />
+          <CartesianGrid strokeDasharray="3 3" {...CHART_GRID} />
+          <XAxis dataKey="x" {...CHART_AXIS} tickFormatter={(value) => formatYear(Number(value))} />
+          <YAxis {...CHART_AXIS} width={48} tickFormatter={(value) => formatCompact(Number(value))} />
           <Tooltip
-            contentStyle={{ background: "#171717", border: "1px solid rgba(255,255,255,0.08)" }}
-            labelStyle={{ color: "#FAFAFA" }}
+            {...CHART_TOOLTIP}
+            formatter={(value) => formatPercent(Number(value ?? 0), 1)}
           />
-          <Legend />
+          <Legend {...CHART_LEGEND} />
           {groups.map((group, index) => (
             <Area
               key={group}

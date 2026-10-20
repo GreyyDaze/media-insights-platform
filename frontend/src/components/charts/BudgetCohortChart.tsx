@@ -14,6 +14,8 @@ import { asNumber, asString, toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { colorFor } from "@/lib/palette";
 import { budgetCohortInsight } from "@/lib/insights";
+import { formatCompact, formatRoi } from "@/lib/format";
+import { CHART_AXIS, CHART_GRID, CHART_TOOLTIP } from "@/lib/chartTheme";
 import { ChartCard } from "../ChartCard";
 
 interface BudgetCohortChartProps {
@@ -51,12 +53,12 @@ export function BudgetCohortChart({
     >
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-          <XAxis dataKey="quartile" stroke="#A3A3A3" tick={{ fontSize: 12 }} />
-          <YAxis stroke="#A3A3A3" tick={{ fontSize: 12 }} width={48} />
+          <CartesianGrid strokeDasharray="3 3" {...CHART_GRID} />
+          <XAxis dataKey="quartile" {...CHART_AXIS} tick={{ ...CHART_AXIS.tick, fontSize: 11 }} />
+          <YAxis {...CHART_AXIS} width={52} tickFormatter={(value) => formatCompact(Number(value))} />
           <Tooltip
-            contentStyle={{ background: "#171717", border: "1px solid rgba(255,255,255,0.08)" }}
-            labelStyle={{ color: "#FAFAFA" }}
+            {...CHART_TOOLTIP}
+            formatter={(value) => formatRoi(Number(value ?? 0))}
           />
           <Bar dataKey="avg_roi" radius={[4, 4, 0, 0]}>
             {data.map((entry, index) => (

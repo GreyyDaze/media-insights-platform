@@ -1,12 +1,13 @@
+/** Categorical series colours chosen to stay legible on white cards. */
 export const PALETTE: readonly string[] = [
-  "#3B82F6",
-  "#93C5FD",
-  "#A3A3A3",
-  "#2563EB",
-  "#D4D4D4",
-  "#737373",
-  "#60A5FA",
-  "#525252",
+  "#2563EB", // blue
+  "#0D9488", // teal
+  "#7C3AED", // violet
+  "#DB2777", // rose
+  "#D97706", // amber
+  "#16A34A", // green
+  "#0891B2", // cyan
+  "#64748B", // slate
 ];
 
 export function colorFor(index: number): string {

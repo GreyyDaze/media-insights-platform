@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { asNumber, toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
-import { formatDecimal } from "@/lib/format";
+import { formatRoi } from "@/lib/format";
 import { monthLabel } from "@/lib/dates";
 import { seasonalInsight } from "@/lib/insights";
 import { ChartCard } from "../ChartCard";
@@ -17,7 +17,7 @@ const MONTH_COUNT = 12;
 
 function heatColor(value: number, min: number, max: number): string {
   const ratio = max === min ? 0.5 : (value - min) / (max - min);
-  return `hsl(221 83% ${(18 + ratio * 26).toFixed(0)}%)`;
+  return `hsl(221 83% ${(96 - ratio * 34).toFixed(0)}%)`;
 }
 
 /** Release-seasonality grid: average ROI per month, shaded by intensity. */
@@ -53,17 +53,17 @@ export function SeasonalHeatmap({
               role="listitem"
               className="heatmap__cell"
               style={{ background: heatColor(value, min, max) }}
-              title={`${month}: avg ROI ${formatDecimal(value)}`}
+              title={`${month}: avg ROI ${formatRoi(value, 1)}`}
             >
               <span className="heatmap__month">{month}</span>
-              <span className="heatmap__value">{formatDecimal(value, 1)}</span>
+              <span className="heatmap__value">{formatRoi(value, 1)}</span>
             </div>
           );
         })}
       </div>
       <p className="heatmap__legend">
-        Softer = lower ROI · Brighter = higher ROI ({formatDecimal(min, 1)}–
-        {formatDecimal(max, 1)}×)
+        Softer = lower ROI · Brighter = higher ROI ({formatRoi(min, 1)}–
+        {formatRoi(max, 1)})
       </p>
     </ChartCard>
   );

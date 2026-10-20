@@ -15,7 +15,9 @@ import { toRecords } from "@/api/transform";
 import { colorFor } from "@/lib/palette";
 import { formatYear } from "@/lib/dates";
 import { genreRoiInsight } from "@/lib/insights";
+import { formatRoi, formatCompact } from "@/lib/format";
 import { pivotSeries } from "@/lib/series";
+import { CHART_AXIS, CHART_GRID, CHART_LEGEND, CHART_TOOLTIP } from "@/lib/chartTheme";
 import { ChartCard } from "../ChartCard";
 
 interface GenreROIChartProps {
@@ -49,14 +51,16 @@ export function GenreROIChart({
     >
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-          <XAxis dataKey="x" stroke="#A3A3A3" tick={{ fontSize: 12 }} tickFormatter={(value) => formatYear(Number(value))} />
-          <YAxis stroke="#A3A3A3" tick={{ fontSize: 12 }} width={48} />
+          <CartesianGrid strokeDasharray="3 3" {...CHART_GRID} />
+          <XAxis dataKey="x" {...CHART_AXIS} tickFormatter={(value) => formatYear(Number(value))} />
+          <YAxis {...CHART_AXIS} width={48} tickFormatter={(value) => formatCompact(Number(value))} />
           <Tooltip
-            contentStyle={{ background: "#171717", border: "1px solid rgba(255,255,255,0.08)" }}
-            labelStyle={{ color: "#FAFAFA" }}
+            {...CHART_TOOLTIP}
+            formatter={(value) =>
+              value === null || value === undefined ? "—" : formatRoi(Number(value))
+            }
           />
-          <Legend />
+          <Legend {...CHART_LEGEND} />
           {groups.map((group, index) => (
             <Line
               key={group}
