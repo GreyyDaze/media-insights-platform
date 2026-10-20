@@ -18,8 +18,10 @@ SELECT
     (SELECT coalesce(sum(revenue), 0) FROM titles)                       AS total_revenue,
     (SELECT round(avg(rating)::numeric, 3) FROM titles
         WHERE rating IS NOT NULL)                                        AS avg_rating,
+    -- Budgets below $1,000 are data-entry noise (revenue / 1 dollar) that
+    -- would otherwise dominate the average.
     (SELECT round(avg(revenue::numeric / NULLIF(budget, 0)), 3) FROM titles
-        WHERE budget > 0 AND revenue > 0)                                AS avg_roi,
+        WHERE budget >= 1000 AND revenue > 0)                            AS avg_roi,
     (SELECT g.name FROM title_genres tg
         JOIN genres g ON g.genre_id = tg.genre_id
         GROUP BY g.name ORDER BY count(*) DESC LIMIT 1)                  AS top_genre,

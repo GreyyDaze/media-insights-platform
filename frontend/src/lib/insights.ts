@@ -9,7 +9,7 @@
 import { asNumber, asString, toRecords, type Row } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { monthLabel } from "./dates";
-import { formatDecimal, formatInt, formatPercent } from "./format";
+import { formatDecimal, formatInt, formatPercent, formatRoi } from "./format";
 
 function groupedMean(
   rows: Row[],
@@ -32,7 +32,7 @@ function groupedMean(
 }
 
 function roi(value: number): string {
-  return `${formatDecimal(value, value >= 10 ? 1 : 2)}×`;
+  return formatRoi(value, value >= 10 ? 1 : 2);
 }
 
 /** Genre ROI: which genre earns the most, and how far behind the weakest is. */
@@ -47,20 +47,49 @@ export function genreRoiInsight(dataset?: DataSet): string | null {
   return `${best.name} averages the highest ROI (${roi(best.mean)}), ahead of ${worst.name} at ${roi(worst.mean)}.`;
 }
 
-/** Market share: the leading genre in the most recent year, runner-up next. */
+/**
+ * Market share: the leading genre in the most recent credible year.
+ *
+ * Trailing years can hold a single title, where every genre reads as a 25%
+ * "leader". A year only counts once it has at least `MIN_SAMPLE` genre rows;
+ * when nothing qualifies we fall back to the latest year in the data.
+ */
+const MIN_SAMPLE = 50;
+
 export function marketShareInsight(dataset?: DataSet): string | null {
   const rows = toRecords(dataset);
   if (rows.length === 0) return null;
 
-  const latestYear = Math.max(...rows.map((row) => asNumber(row.year)));
+  const totals = new Map<number, number>();
+  for (const row of rows) {
+    const year = asNumber(row.year);
+    const total = asNumber(row.total_releases);
+    totals.set(year, Math.max(totals.get(year) ?? 0, total));
+  }
+  const years = [...new Set(rows.map((row) => asNumber(row.year)))].sort(
+    (a, b) => b - a,
+  );
+  const latestYear = years.find((year) => (totals.get(year) ?? 0) >= MIN_SAMPLE) ?? years[0];
+
   const latest = rows
     .filter((row) => asNumber(row.year) === latestYear)
     .sort((a, b) => asNumber(b.market_share_pct) - asNumber(a.market_share_pct));
   if (latest.length === 0) return null;
 
   const top = latest[0];
+  const topPct = asNumber(top.market_share_pct);
+  const leaders = latest.filter((row) => asNumber(row.market_share_pct) === topPct);
+  if (leaders.length > 1) {
+    const names = leaders.map((row) => asString(row.genre));
+    const list =
+      names.length > 3
+        ? `${names.length} genres`
+        : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+    return `${list} each hold ${formatPercent(topPct)} of ${latestYear} releases.`;
+  }
+
   const second = latest[1];
-  const lead = `${asString(top.genre)} holds ${formatPercent(asNumber(top.market_share_pct))} of ${latestYear} releases`;
+  const lead = `${asString(top.genre)} holds ${formatPercent(topPct)} of ${latestYear} releases`;
   return second
     ? `${lead}, ahead of ${asString(second.genre)} at ${formatPercent(asNumber(second.market_share_pct))}.`
     : `${lead}.`;

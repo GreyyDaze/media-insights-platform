@@ -13,7 +13,9 @@ WITH banded AS (
         rating,
         ntile(4) OVER (ORDER BY budget) AS budget_quartile
     FROM titles
-    WHERE budget > 0
+    -- Budgets below $1,000 are data-entry noise (revenue / 1 dollar) that
+    -- would otherwise dominate the cohort's average ROI.
+    WHERE budget >= 1000
 )
 SELECT
     budget_quartile,

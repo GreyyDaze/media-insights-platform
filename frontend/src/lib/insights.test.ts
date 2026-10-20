@@ -44,6 +44,36 @@ describe("insights", () => {
     expect(insight).toContain("40.0%");
   });
 
+  it("skips a thin trailing year for market share", () => {
+    const data = dataset(
+      ["year", "genre", "market_share_pct", "total_releases"],
+      [
+        [2017, "Drama", 30, 900],
+        [2017, "Comedy", 20, 900],
+        [2020, "Adventure", 25, 4],
+        [2020, "Action", 25, 4],
+      ],
+    );
+    const insight = marketShareInsight(data);
+    expect(insight).toContain("Drama");
+    expect(insight).toContain("2017");
+    expect(insight).not.toContain("2020");
+  });
+
+  it("reports a tie at the top honestly", () => {
+    const data = dataset(
+      ["year", "genre", "market_share_pct", "total_releases"],
+      [
+        [2017, "Drama", 25, 900],
+        [2017, "Action", 25, 900],
+        [2017, "Comedy", 18, 900],
+      ],
+    );
+    expect(marketShareInsight(data)).toBe(
+      "Drama and Action each hold 25.0% of 2017 releases.",
+    );
+  });
+
   it("finds the strongest and weakest release months", () => {
     const data = dataset(
       ["month", "avg_roi"],

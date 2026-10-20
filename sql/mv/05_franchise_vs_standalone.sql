@@ -34,7 +34,9 @@ SELECT
     round(avg(rating)::numeric, 3)                    AS avg_rating,
     sum(revenue)                                      AS total_revenue,
     round(avg(NULLIF(revenue, 0))::numeric, 0)        AS avg_revenue,
-    round(avg(CASE WHEN budget > 0 AND revenue > 0
+    -- Budgets below $1,000 are data-entry noise (revenue / 1 dollar) that
+    -- would otherwise dominate the segment average ROI.
+    round(avg(CASE WHEN budget >= 1000 AND revenue > 0
                    THEN revenue::numeric / budget END), 3) AS avg_roi
 FROM segmented
 GROUP BY segment;
