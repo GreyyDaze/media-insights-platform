@@ -20,14 +20,11 @@ export function OverviewPage({ filters, onChange }: OverviewPageProps): ReactNod
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <div>
           <p className="eyebrow">Catalogue intelligence</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Overview</h1>
+          <h1 className="mt-1.5 text-[26px] font-semibold tracking-[-0.02em]">Overview</h1>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Headline figures and genre return trends across the catalogue
-        </p>
       </header>
       <FilterBar filters={filters} onChange={onChange} />
       <OverviewHero

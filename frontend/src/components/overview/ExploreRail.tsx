@@ -1,65 +1,62 @@
-import { ArrowUpRight, BarChart3, ListChecks, Sparkles } from "lucide-react";
-import type { ComponentType } from "react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface ExploreLink {
   to: string;
+  kicker: string;
   label: string;
   description: string;
-  icon: ComponentType<{ className?: string }>;
 }
 
 const DESTINATIONS: ExploreLink[] = [
   {
     to: "/composition",
+    kicker: "Deep dive",
     label: "Composition",
-    description: "Market share, budget cohorts & seasonality",
-    icon: BarChart3,
+    description: "Genre distribution, budget cohorts and release seasonality",
   },
   {
     to: "/titles",
+    kicker: "Catalogue",
     label: "Titles",
-    description: "Highest-rated title in every genre",
-    icon: ListChecks,
+    description: "The highest-rated title in every genre, with votes and rank",
   },
   {
     to: "/ask",
+    kicker: "Natural language",
     label: "Ask AI",
-    description: "Interrogate the catalogue in plain English",
-    icon: Sparkles,
+    description: "Interrogate the catalogue in plain English, with cited SQL",
   },
 ];
 
 /**
- * Hairline-divided strip of next steps — the paths from headline numbers
- * into deeper analysis.
+ * Borderless exploration band: the paths from headline numbers into deeper
+ * analysis, set as an editorial index rather than promotional cards.
  */
 export function ExploreRail() {
   return (
-    <nav aria-label="Explore further" className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
-      {DESTINATIONS.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          className="group flex items-start gap-3 bg-card px-5 py-4 transition-colors duration-150 hover:bg-muted/50"
-        >
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors duration-150 group-hover:bg-primary/10 group-hover:text-primary">
-            <item.icon className="size-4" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1 text-[13px] font-semibold tracking-tight text-foreground">
+    <nav aria-label="Explore further" className="border-t border-border">
+      <div className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {DESTINATIONS.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            className="group flex flex-col gap-1.5 py-5 transition-colors duration-200 hover:bg-black/[0.015] sm:px-6 sm:first:pl-0 sm:last:pr-0"
+          >
+            <span className="eyebrow text-[10px]! tracking-[0.14em]!">{item.kicker}</span>
+            <span className="flex items-center gap-1.5 text-[13px] font-semibold tracking-tight text-foreground">
               {item.label}
               <ArrowUpRight
-                className="size-3.5 -translate-x-0.5 translate-y-0 text-muted-foreground opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100"
+                className="size-3.5 -translate-x-1 text-muted-foreground opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
                 aria-hidden="true"
               />
             </span>
-            <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+            <span className="max-w-[36ch] text-xs leading-relaxed text-muted-foreground">
               {item.description}
             </span>
-          </span>
-        </Link>
-      ))}
+          </Link>
+        ))}
+      </div>
     </nav>
   );
 }

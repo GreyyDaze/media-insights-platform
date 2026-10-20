@@ -30,15 +30,15 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
   return (
     <div className="flex h-full flex-col gap-6 p-4">
-      <div className="flex items-center gap-2.5 px-1">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900">
-          <span className="font-display text-lg leading-none text-white" aria-hidden="true">
+      <div className="flex items-center gap-2.5 px-2 pt-1 pb-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-foreground">
+          <span className="font-display text-lg leading-none text-background" aria-hidden="true">
             M
           </span>
         </span>
         <div className="flex flex-col leading-tight">
           <span className="text-[13px] font-semibold tracking-tight">Media Insights</span>
-          <span className="text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
             Platform
           </span>
         </div>
@@ -53,8 +53,8 @@ export function Sidebar({ onNavigate }: SidebarProps) {
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                "relative flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted/70 hover:text-foreground",
-                isActive && "bg-muted font-medium text-foreground",
+                "relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground",
+                isActive && "bg-secondary font-medium text-foreground",
               )
             }
           >
@@ -63,11 +63,14 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "absolute -left-4 h-4 w-0.5 rounded-full bg-primary transition-opacity duration-150",
+                    "absolute -left-4 h-4 w-[3px] rounded-full bg-primary transition-opacity duration-200",
                     isActive ? "opacity-100" : "opacity-0",
                   )}
                 />
-                <item.icon className="size-4" aria-hidden="true" />
+                <item.icon
+                  className={cn("size-4 transition-colors duration-200", isActive && "text-primary")}
+                  aria-hidden="true"
+                />
                 <span>{item.label}</span>
               </>
             )}
@@ -75,13 +78,13 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="mt-auto border-t px-1 pt-3">
-        <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+      <div className="mt-auto border-t border-border/70 px-2 pt-3.5">
+        <p className="flex items-center gap-1.5 text-[11px] tracking-tight text-muted-foreground">
           <span
             aria-hidden="true"
             className={cn(
               "size-1.5 rounded-full",
-              health.isLoading ? "bg-zinc-300" : online ? "bg-emerald-500" : "bg-red-400",
+              health.isLoading ? "bg-border" : online ? "bg-emerald-500" : "bg-red-400",
             )}
           />
           {health.isLoading

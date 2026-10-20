@@ -36,109 +36,94 @@ function contextLine(overview: Overview): string {
   return parts.length > 0 ? `${parts.join(" · ")}.` : "";
 }
 
-interface MetricRowProps {
+interface MetricProps {
   label: string;
   hint: string;
   value: ReactNode;
   valueClassName?: string;
 }
 
-function MetricRow({ label, hint, value, valueClassName }: MetricRowProps) {
+function Metric({ label, hint, value, valueClassName }: MetricProps) {
   return (
-    <div className="flex items-center justify-between gap-4 px-6 py-4 transition-colors duration-150 hover:bg-muted/40 sm:px-7">
-      <div className="min-w-0">
-        <dt className="text-[13px] font-medium text-foreground">{label}</dt>
-        <dd className="mt-0.5 truncate text-[11px] text-muted-foreground">{hint}</dd>
-      </div>
-      <dd
-        className={cn(
-          "shrink-0 text-right text-2xl font-semibold tracking-tight tabular-nums",
-          valueClassName,
-        )}
-      >
-        {value}
-      </dd>
+    <div className="flex flex-col gap-1.5 px-6 py-5 transition-colors duration-200 hover:bg-border/20 sm:px-8">
+      <p className="eyebrow tracking-[0.12em]!">{label}</p>
+      <p className={cn("leading-none tabular-nums", valueClassName)}>{value}</p>
+      <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
     </div>
   );
 }
 
 /**
- * Headline figures as one asymmetric composition: a dominant revenue figure
- * beside a hairline-divided stack of supporting metrics — not four equal cards.
+ * The page's financial centerpiece: a dominant serif revenue figure on white,
+ * over a warm-tinted triptych of supporting metrics divided by hairlines.
  */
 export function OverviewHero({ overview, isLoading, error }: OverviewHeroProps) {
   return (
-    <section
-      aria-label="Headline figures"
-      className="overflow-hidden rounded-2xl border bg-card shadow-[0_1px_2px_rgba(9,9,11,0.04)]"
-    >
-      <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="flex flex-col justify-between gap-6 border-b p-6 sm:p-8 lg:border-b-0 lg:border-r">
-          <p className="eyebrow">Total revenue</p>
-          {isLoading && (
-            <div className="space-y-3" aria-hidden="true">
-              <Skeleton className="h-14 w-56" />
-              <Skeleton className="h-4 w-72 max-w-full" />
-            </div>
-          )}
-          {!isLoading && error && (
-            <p
-              role="alert"
-              className="flex items-start gap-2 text-sm leading-relaxed text-red-700"
-            >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              {error}
+    <section aria-label="Headline figures" className="surface-raised overflow-hidden rounded-2xl">
+      <div className="flex flex-col justify-center p-6 sm:p-8">
+        <p className="eyebrow">Total revenue</p>
+        {isLoading && (
+          <div className="mt-5 space-y-4" aria-hidden="true">
+            <Skeleton className="h-14 w-64" />
+            <Skeleton className="h-4 w-80 max-w-full" />
+          </div>
+        )}
+        {!isLoading && error && (
+          <p role="alert" className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-red-700">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {error}
+          </p>
+        )}
+        {!isLoading && !error && overview && (
+          <>
+            <p className="figure-display mt-5 text-7xl sm:text-[80px]">
+              {formatCurrencyCompact(overview.total_revenue)}
             </p>
-          )}
-          {!isLoading && !error && overview && (
-            <>
-              <p className="font-display text-6xl leading-[0.95] tracking-tight tabular-nums sm:text-7xl">
-                {formatCurrencyCompact(overview.total_revenue)}
-              </p>
-              <p className="max-w-[46ch] text-sm leading-relaxed text-muted-foreground">
-                {contextLine(overview)}
-              </p>
-            </>
-          )}
-        </div>
-
-        <dl className="grid grid-rows-3 divide-y">
-          {isLoading ? (
-            <>
-              <div className="px-6 py-4 sm:px-7">
-                <Skeleton className="h-8 w-full" />
-              </div>
-              <div className="px-6 py-4 sm:px-7">
-                <Skeleton className="h-8 w-full" />
-              </div>
-              <div className="px-6 py-4 sm:px-7">
-                <Skeleton className="h-8 w-full" />
-              </div>
-            </>
-          ) : (
-            overview && (
-              <>
-                <MetricRow
-                  label="Titles"
-                  hint={`in the catalogue${overview.latest_release_year ? ` · through ${overview.latest_release_year}` : ""}`}
-                  value={formatInt(overview.total_titles)}
-                />
-                <MetricRow
-                  label="Avg ROI"
-                  hint={`avg rating ${formatDecimal(overview.avg_rating, 1)} / 10`}
-                  value={formatRoi(overview.avg_roi, overview.avg_roi >= 10 ? 1 : 2)}
-                />
-                <MetricRow
-                  label="Top genre"
-                  hint={`${formatInt(overview.total_genres)} genres represented`}
-                  value={overview.top_genre}
-                  valueClassName="text-xl font-semibold tracking-tight"
-                />
-              </>
-            )
-          )}
-        </dl>
+            <p className="mt-4 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
+              {contextLine(overview)}
+            </p>
+          </>
+        )}
       </div>
+
+      <dl className="grid grid-cols-1 divide-y divide-border border-t bg-[#fafaf8] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        {isLoading ? (
+          <>
+            <div className="px-6 py-5 sm:px-8">
+              <Skeleton className="h-12 w-full" />
+            </div>
+            <div className="px-6 py-5 sm:px-8">
+              <Skeleton className="h-12 w-full" />
+            </div>
+            <div className="px-6 py-5 sm:px-8">
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </>
+        ) : (
+          overview && (
+            <>
+              <Metric
+                label="Titles"
+                hint={`In the catalogue${overview.latest_release_year ? ` · through ${overview.latest_release_year}` : ""}`}
+                value={formatInt(overview.total_titles)}
+                valueClassName="text-[26px] font-semibold tracking-[-0.02em]"
+              />
+              <Metric
+                label="Average ROI"
+                hint={`Mean rating ${formatDecimal(overview.avg_rating, 1)} / 10`}
+                value={formatRoi(overview.avg_roi, overview.avg_roi >= 10 ? 1 : 2)}
+                valueClassName="text-[26px] font-semibold tracking-[-0.02em]"
+              />
+              <Metric
+                label="Leading genre"
+                hint={`${formatInt(overview.total_genres)} genres represented`}
+                value={overview.top_genre}
+                valueClassName="font-display text-[30px] font-normal tracking-normal"
+              />
+            </>
+          )
+        )}
+      </dl>
     </section>
   );
 }

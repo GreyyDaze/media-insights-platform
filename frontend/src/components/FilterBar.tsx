@@ -154,7 +154,7 @@ function ActiveTokens({ filters, onChange }: FilterBarProps): ReactNode {
       {filters.genres.map((genre) => (
         <span
           key={genre}
-          className="token inline-flex h-6 items-center gap-1 rounded-md border bg-secondary/60 pr-1 pl-2 text-xs font-medium"
+          className="token inline-flex h-6 items-center gap-1 rounded-md border-border/70 bg-secondary/70 pr-1 pl-2 text-xs font-medium text-secondary-foreground"
         >
           {genre}
           <Button
@@ -170,7 +170,7 @@ function ActiveTokens({ filters, onChange }: FilterBarProps): ReactNode {
         </span>
       ))}
       {yearActive && (
-        <span className="token inline-flex h-6 items-center gap-1 rounded-md border bg-secondary/60 pr-1 pl-2 text-xs font-medium">
+        <span className="token inline-flex h-6 items-center gap-1 rounded-md border-border/70 bg-secondary/70 pr-1 pl-2 text-xs font-medium text-secondary-foreground">
           {filters.yearFrom}–{filters.yearTo}
           <Button
             type="button"

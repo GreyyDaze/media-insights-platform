@@ -4,25 +4,25 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #fafafa;
-  --foreground: #09090b;
+  --background: #f7f7f5;
+  --foreground: #18191b;
   --card: #ffffff;
-  --card-foreground: #09090b;
+  --card-foreground: #18191b;
   --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #2563eb;
+  --popover-foreground: #18191b;
+  --primary: #5146e5;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
+  --secondary: #f0eeff;
+  --secondary-foreground: #3f37c9;
+  --muted: #f0f0ec;
+  --muted-foreground: #777a80;
+  --accent: #efefeb;
+  --accent-foreground: #18191b;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --ring: #2563eb;
+  --border: #e8e8e5;
+  --input: #e8e8e5;
+  --ring: #5146e5;
   --radius: 0.5rem;
 }
 
@@ -102,4 +102,31 @@
 /** Small tracked-out label used above headlines and section titles. */
 @utility eyebrow {
   @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground;
+}
+
+/** Editorial figure: serif display numerals for headline financials. */
+@utility figure-display {
+  font-family: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+  line-height: 0.95;
+}
+
+/** Elevated white surface on the warm canvas — replaces bordered SaaS cards. */
+@utility surface-raised {
+  @apply bg-card;
+  box-shadow:
+    0 1px 2px rgba(24, 25, 27, 0.04),
+    0 12px 32px -16px rgba(24, 25, 27, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
