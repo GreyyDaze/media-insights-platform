@@ -33,8 +33,19 @@ class PgVectorRetriever:
     def __init__(self, engine: Engine, embedder: Embedder) -> None:
         self.engine = engine
         self.embedder = embedder
+        self._ready = False
+
+    def _ensure_index(self) -> None:
+        if self._ready:
+            return
+        docs = list(build_corpus())
+        ensure_vector_schema(self.engine, self.embedder.dim)
+        if _indexed_count(self.engine, docs) < len(docs):
+            index_documents(self.engine, self.embedder, docs)
+        self._ready = True
 
     def retrieve(self, query: str, k: int = 6) -> list[RetrievedDoc]:
+        self._ensure_index()
         vector = "[" + ",".join(f"{v:.6f}" for v in self.embedder.embed_one(query)) + "]"
         sql = text(
             f"SELECT doc_id, kind, title, body, sql FROM {_VECTOR_TABLE} "
@@ -64,6 +75,20 @@ def ensure_vector_schema(engine: Engine, dim: int) -> None:
     )
     with engine.begin() as conn:
         conn.exec_driver_sql(ddl)
+
+
+def _indexed_count(engine: Engine, docs: Sequence[RetrievedDoc]) -> int:
+    """How many of these corpus documents already have an embedding."""
+    ids = [doc.doc_id for doc in docs]
+    with engine.connect() as conn:
+        result = conn.execute(
+            text(
+                f"SELECT count(*) FROM {_VECTOR_TABLE} "
+                "WHERE doc_id = ANY(:ids) AND embedding IS NOT NULL"
+            ),
+            {"ids": ids},
+        ).scalar()
+    return int(result or 0)
 
 
 def index_documents(
@@ -104,7 +129,12 @@ def build_retriever(
     embedding_backend: str = "fastembed",
     engine: Engine | None = None,
 ) -> Retriever:
-    """Construct the pgvector retriever, indexing the corpus so it is ready."""
+    """Construct the pgvector retriever.
+
+    Indexing is deferred to the first query so process startup stays light
+    (the embedding model is the largest memory consumer). Existing embeddings
+    are reused, so a warm database skips re-embedding entirely.
+    """
     if backend != "pgvector":
         raise RuntimeError(
             f"Unsupported NL2SQL_RETRIEVAL_BACKEND={backend!r}; only 'pgvector' is supported."
@@ -112,5 +142,4 @@ def build_retriever(
     if engine is None:
         raise ValueError("pgvector retrieval requires a database engine.")
     embedder = build_embedder(embedding_backend)
-    index_documents(engine, embedder)
     return PgVectorRetriever(engine, embedder)
