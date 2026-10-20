@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { DataSet, RowValue } from "@/api/types";
 import {
   budgetCohortInsight,
+  convergenceInsight,
+  genreFocusNote,
   genreRoiInsight,
   marketShareInsight,
   seasonalInsight,
@@ -121,5 +123,36 @@ describe("insights", () => {
     expect(seasonalInsight(dataset([], []))).toBeNull();
     expect(budgetCohortInsight(dataset([], []))).toBeNull();
     expect(topTitlesInsight(dataset([], []))).toBeNull();
+    expect(genreFocusNote(dataset([], []), "Drama")).toBeNull();
+    expect(convergenceInsight(dataset([], []))).toBeNull();
+  });
+
+  it("summarises a focused genre's peak and latest year", () => {
+    const data = dataset(
+      ["genre", "release_year", "median_roi"],
+      [
+        ["Drama", 1972, 23.2],
+        ["Drama", 1990, 5.0],
+        ["Drama", 2017, 1.4],
+      ],
+    );
+    expect(genreFocusNote(data, "Drama")).toBe(
+      "Drama peaked at 23.2× in 1972; 1.40× by 2017.",
+    );
+    expect(genreFocusNote(data, "Comedy")).toBeNull();
+  });
+
+  it("detects convergence when the genre gap narrows", () => {
+    const rows: (string | number)[][] = [];
+    // 1970s: spreads of 15 (wide gap); 2000s: spreads of 1 (tight gap).
+    for (const year of [1970, 1972, 1974]) {
+      rows.push(["Drama", year, 16], ["Action", year, 12], ["Comedy", year, 8], ["Horror", year, 1]);
+    }
+    for (const year of [2000, 2005, 2010]) {
+      rows.push(["Drama", year, 3], ["Action", year, 2.4], ["Comedy", year, 1.8], ["Horror", year, 2]);
+    }
+    const insight = convergenceInsight(dataset(["genre", "release_year", "median_roi"], rows));
+    expect(insight).toContain("converged");
+    expect(insight).toContain("15.0×");
   });
 });

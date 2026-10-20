@@ -48,6 +48,73 @@ export function genreRoiInsight(dataset?: DataSet): string | null {
 }
 
 /**
+ * Focus note for one genre: its peak year and where it sits today.
+ * Rendered when the user focuses a genre in the ROI explorer.
+ */
+export function genreFocusNote(dataset?: DataSet, genre?: string): string | null {
+  if (!genre) return null;
+  const rows = toRecords(dataset).filter(
+    (row) => asString(row.genre) === genre && asNumber(row.median_roi) > 0,
+  );
+  if (rows.length === 0) return null;
+
+  const sorted = [...rows].sort((a, b) => asNumber(a.release_year) - asNumber(b.release_year));
+  const latest = sorted[sorted.length - 1];
+  const peak = sorted.reduce((a, b) => (asNumber(b.median_roi) > asNumber(a.median_roi) ? b : a));
+  const peakYear = asNumber(peak.release_year);
+  const peakValue = asNumber(peak.median_roi);
+  const latestYear = asNumber(latest.release_year);
+  const latestValue = asNumber(latest.median_roi);
+
+  if (sorted.length === 1) {
+    return `${genre} sits at ${roi(peakValue)} in ${peakYear}.`;
+  }
+  if (peakYear === latestYear) {
+    return `${genre} has climbed to a ${roi(peakValue)} median — its best year on record (${latestYear}).`;
+  }
+  return `${genre} peaked at ${roi(peakValue)} in ${peakYear}; ${roi(latestValue)} by ${latestYear}.`;
+}
+
+/**
+ * Did genre outcomes converge? Compares the best-to-worst median gap early in
+ * the catalogue (1965–1985) with the gap in recent years (2000 onward).
+ */
+export function convergenceInsight(dataset?: DataSet): string | null {
+  const rows = toRecords(dataset).filter((row) => asNumber(row.median_roi) > 0);
+  if (rows.length === 0) return null;
+
+  const byYear = new Map<number, number[]>();
+  for (const row of rows) {
+    const year = asNumber(row.release_year);
+    const values = byYear.get(year) ?? [];
+    values.push(asNumber(row.median_roi));
+    byYear.set(year, values);
+  }
+
+  const meanSpread = (from: number, to: number): number | null => {
+    const spreads: number[] = [];
+    for (const [year, values] of byYear) {
+      if (year < from || year > to || values.length < 4) continue;
+      spreads.push(Math.max(...values) - Math.min(...values));
+    }
+    if (spreads.length < 3) return null;
+    return spreads.reduce((a, b) => a + b, 0) / spreads.length;
+  };
+
+  const maxYear = Math.max(...byYear.keys());
+  const early = meanSpread(1965, 1985);
+  const recent = meanSpread(2000, maxYear);
+  if (early === null || recent === null || early <= 0 || recent < 0) return null;
+  if (recent < early * 0.6) {
+    return `Genre outcomes converged: the best-to-worst gap narrowed from ${roi(early)} on average through 1985 to ${roi(recent)} in the 2000s.`;
+  }
+  if (recent > early * 1.4) {
+    return `Genre outcomes diverged: the best-to-worst gap widened from ${roi(early)} on average through 1985 to ${roi(recent)} in the 2000s.`;
+  }
+  return null;
+}
+
+/**
  * Market share: the leading genre in the most recent credible year.
  *
  * Trailing years can hold a single title, where every genre reads as a 25%
