@@ -27,14 +27,33 @@ jobs:
   image:
     name: Build image & smoke-test /api/health
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
 
       - name: Build production image
         run: docker build -f backend/Dockerfile -t insights-api:ci .
 
+      # The API fails fast at startup if Redis or the LLM key are missing, so
+      # provide a local Redis and dummy values. The database stays unreachable:
+      # /api/health still returns 200 (status "degraded"), which is enough to
+      # prove the image builds and the app boots.
       - name: Start container
-        run: docker run -d --name insights-api -p 8000:8000 insights-api:ci
+        run: |
+          docker run -d --name insights-api --network host \
+            -e OPENAI_API_KEY=smoke-test-key \
+            -e DATABASE_URL="postgresql+psycopg2://smoke:smoke@localhost:5432/smoke" \
+            -e REDIS_URL="redis://localhost:6379/0" \
+            insights-api:ci
 
       - name: Wait for health endpoint
         run: |
