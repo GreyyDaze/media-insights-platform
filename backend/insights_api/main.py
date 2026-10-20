@@ -18,6 +18,7 @@ from .cache import Cache, build_cache
 from .config import ApiSettings, get_api_settings
 from .db import build_engine
 from .errors import register_exception_handlers
+from .ratelimit import RateLimiter, build_rate_limiter
 from .routers import analytics, ask, health
 from .services.nl2sql import Retriever, SqlGenerator, Summarizer, build_client, build_retriever
 
@@ -35,6 +36,7 @@ class Runtime:
     summarizer: Summarizer
     retriever: Retriever | None
     bigquery: BigQueryExecutor | None = None
+    rate_limiter: RateLimiter | None = None
 
 
 def build_runtime(settings: ApiSettings) -> Runtime:
@@ -51,6 +53,7 @@ def build_runtime(settings: ApiSettings) -> Runtime:
         else None
     )
     bigquery = build_bigquery_executor(settings) if settings.bigquery_enabled else None
+    rate_limiter = build_rate_limiter(settings)
     return Runtime(
         settings=settings,
         engine=engine,
@@ -59,6 +62,7 @@ def build_runtime(settings: ApiSettings) -> Runtime:
         summarizer=client,
         retriever=retriever,
         bigquery=bigquery,
+        rate_limiter=rate_limiter,
     )
 
 
@@ -77,6 +81,7 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
         app.state.summarizer = rt.summarizer
         app.state.retriever = rt.retriever
         app.state.bigquery = rt.bigquery
+        app.state.rate_limiter = rt.rate_limiter
 
         log.info(
             "API ready (database=%s, bigquery=%s)",

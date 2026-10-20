@@ -7,6 +7,7 @@ import { colorFor } from "@/lib/palette";
 import { nextSort, pageSlice, sortRecords, totalPages, type SortState } from "@/lib/table";
 import { formatInt } from "@/lib/format";
 import { formatYear } from "@/lib/dates";
+import { topTitlesInsight } from "@/lib/insights";
 import { ChartCard } from "./ChartCard";
 
 interface TitlesTableProps {
@@ -98,6 +99,8 @@ export function TitlesTable({
       isLoading={isLoading}
       error={error}
       isEmpty={rows.length === 0}
+      insight={topTitlesInsight(dataset)}
+      askPrompt="Which titles have the highest ratings?"
     >
       <div className="table">
         <div className="table__head" role="row">

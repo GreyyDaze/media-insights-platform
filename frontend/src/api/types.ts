@@ -18,6 +18,7 @@ export interface Overview {
   avg_rating: number;
   avg_roi: number;
   top_genre: string;
+  latest_release_year: number | null;
 }
 
 export interface HealthResponse {

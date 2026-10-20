@@ -1,9 +1,18 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import type { DataSet } from "@/api/types";
 import { TitlesTable } from "./TitlesTable";
+
+function renderTable(dataset: DataSet | undefined) {
+  return render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <TitlesTable dataset={dataset} />
+    </MemoryRouter>,
+  );
+}
 
 const dataset: DataSet = {
   columns: [
@@ -32,13 +41,13 @@ function bodyRows(container: HTMLElement): string[] {
 
 describe("TitlesTable", () => {
   it("renders rows sorted by rank by default", () => {
-    const { container } = render(<TitlesTable dataset={dataset} />);
+    const { container } = renderTable(dataset);
     expect(screen.getByText("Top titles")).toBeInTheDocument();
     expect(bodyRows(container)).toEqual(["Bravo", "Alpha", "Charlie"]);
   });
 
   it("re-sorts when a column header is clicked", async () => {
-    const { container } = render(<TitlesTable dataset={dataset} />);
+    const { container } = renderTable(dataset);
     const header = screen.getByRole("columnheader", { name: /rating/i });
 
     await userEvent.click(header);
@@ -48,7 +57,7 @@ describe("TitlesTable", () => {
   });
 
   it("renders an empty state without rows", () => {
-    render(<TitlesTable dataset={{ columns: [], rows: [], row_count: 0 }} />);
+    renderTable({ columns: [], rows: [], row_count: 0 });
     const empty = screen.getByText(/no data/i);
     expect(empty).toBeInTheDocument();
   });

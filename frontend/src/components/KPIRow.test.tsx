@@ -11,6 +11,7 @@ const overview: Overview = {
   avg_rating: 6.5,
   avg_roi: 1.54,
   top_genre: "Romance",
+  latest_release_year: 2017,
 };
 
 describe("KPIRow", () => {

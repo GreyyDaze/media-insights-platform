@@ -30,6 +30,7 @@ class OverviewResponse(BaseModel):
     avg_rating: float | None
     avg_roi: float | None
     top_genre: str | None
+    latest_release_year: int | None = None
 
 
 class AskRequest(BaseModel):

@@ -33,6 +33,9 @@ class ApiSettings(BaseSettings):
     cache_ttl_seconds: int = Field(default=300, ge=0)
 
     # --- NL -> SQL assistant ------------------------------------------------
+    # Ask calls an LLM and may query BigQuery; cap it per client IP.
+    ask_rate_limit_enabled: bool = True
+    ask_rate_limit_per_minute: int = Field(default=10, ge=0)
     openai_api_key: str | None = None
     openai_base_url: str = "https://api.openai.com/v1"
     openai_model: str = "gpt-4o-mini"

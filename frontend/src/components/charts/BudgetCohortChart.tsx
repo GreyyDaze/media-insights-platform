@@ -13,6 +13,7 @@ import {
 import { asNumber, asString, toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { colorFor } from "@/lib/palette";
+import { budgetCohortInsight } from "@/lib/insights";
 import { ChartCard } from "../ChartCard";
 
 interface BudgetCohortChartProps {
@@ -45,6 +46,8 @@ export function BudgetCohortChart({
       isLoading={isLoading}
       error={error}
       isEmpty={data.length === 0}
+      insight={budgetCohortInsight(dataset)}
+      askPrompt="Do lower-budget films earn a higher ROI?"
     >
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>

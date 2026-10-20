@@ -4,6 +4,7 @@ import { asNumber, toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { formatDecimal } from "@/lib/format";
 import { monthLabel } from "@/lib/dates";
+import { seasonalInsight } from "@/lib/insights";
 import { ChartCard } from "../ChartCard";
 
 interface SeasonalHeatmapProps {
@@ -40,6 +41,8 @@ export function SeasonalHeatmap({
       isLoading={isLoading}
       error={error}
       isEmpty={values.every((value) => value === 0)}
+      insight={seasonalInsight(dataset)}
+      askPrompt="What is the revenue seasonality by month?"
     >
       <div className="heatmap" role="list" aria-label="Average ROI by month">
         {values.map((value, index) => {

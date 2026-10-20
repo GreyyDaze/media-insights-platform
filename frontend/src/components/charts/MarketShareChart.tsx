@@ -14,6 +14,7 @@ import { toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { colorFor } from "@/lib/palette";
 import { formatYear } from "@/lib/dates";
+import { marketShareInsight } from "@/lib/insights";
 import { pivotSeries } from "@/lib/series";
 import { ChartCard } from "../ChartCard";
 
@@ -43,6 +44,8 @@ export function MarketShareChart({
       isLoading={isLoading}
       error={error}
       isEmpty={data.length === 0}
+      insight={marketShareInsight(dataset)}
+      askPrompt="How does genre market share change over time?"
     >
       <ResponsiveContainer width="100%" height={300}>
         <AreaChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>

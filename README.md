@@ -361,6 +361,11 @@ API routes a question to the warehouse when it needs per-user rating behaviour,
 keywords, or long-horizon history, and to Postgres otherwise. The API reads
 `BIGQUERY_PROJECT`/`BIGQUERY_DATASET` (blank = Postgres-only).
 
+Because Ask calls an LLM and can scan the warehouse, it is rate limited per
+client IP with a Redis fixed-window counter (`ASK_RATE_LIMIT_PER_MINUTE`,
+default 10; over the limit returns `429` + `Retry-After`). The limiter fails
+open if Redis is unreachable so it cannot take the API down.
+
 ## Tests
 
 ```bash

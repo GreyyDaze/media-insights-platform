@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AskResponse } from "@/api/types";
@@ -8,6 +9,14 @@ const hooks = vi.hoisted(() => ({ useAsk: vi.fn() }));
 vi.mock("@/api/hooks", () => ({ useAsk: hooks.useAsk }));
 
 import { AskAIPanel } from "./AskAIPanel";
+
+function renderPanel() {
+  return render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <AskAIPanel />
+    </MemoryRouter>,
+  );
+}
 
 const happy: AskResponse = {
   question: "which genres have the best roi",
@@ -51,7 +60,7 @@ describe("AskAIPanel", () => {
 
   it("renders SQL, a result chart, the summary and confidence for a valid answer", async () => {
     mockAsk(vi.fn().mockResolvedValue(happy));
-    render(<AskAIPanel />);
+    renderPanel();
 
     await ask("best roi genres");
 
@@ -68,7 +77,7 @@ describe("AskAIPanel", () => {
         assumptions: ['Interpreted "best roi" as: highest revenue / NULLIF(budget, 0).'],
       }),
     );
-    render(<AskAIPanel />);
+    renderPanel();
 
     await ask("best roi genres");
 
@@ -89,7 +98,7 @@ describe("AskAIPanel", () => {
         reason: "Only SELECT statements are allowed.",
       }),
     );
-    render(<AskAIPanel />);
+    renderPanel();
 
     await ask("drop the titles table");
 
@@ -108,7 +117,7 @@ describe("AskAIPanel", () => {
         confidence: "low",
       }),
     );
-    render(<AskAIPanel />);
+    renderPanel();
 
     await ask("nothing here");
 
@@ -117,7 +126,7 @@ describe("AskAIPanel", () => {
 
   it("adds the question to the thread and calls the API", async () => {
     const mutateAsync = mockAsk(vi.fn().mockResolvedValue(happy));
-    render(<AskAIPanel />);
+    renderPanel();
 
     await ask("top directors?");
 
@@ -127,7 +136,7 @@ describe("AskAIPanel", () => {
 
   it("shows an error state when the request fails", async () => {
     mockAsk(vi.fn().mockRejectedValue(new Error("boom")));
-    render(<AskAIPanel />);
+    renderPanel();
 
     await ask("anything at all");
 

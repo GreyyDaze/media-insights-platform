@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useAsk } from "@/api/hooks";
 import type { AskResponse } from "@/api/types";
@@ -58,10 +59,26 @@ function AssistantAnswer({ result }: { result: AskResponse }): ReactNode {
 /** Natural-language question -> validated SQL -> chart + summary, as a chat thread. */
 export function AskAIPanel(): ReactNode {
   const ask = useAsk();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [messages, setMessages] = useState<Message[]>([]);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(() => searchParams.get("q") ?? "");
   const idRef = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
+
+  // Consume deep-linked questions from panel "Ask AI" chips, then drop the param.
+  useEffect(() => {
+    const preset = searchParams.get("q");
+    if (!preset) return;
+    setQuestion(preset);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("q");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [searchParams, setSearchParams]);
 
   const pending = messages.some((message) => message.role === "assistant" && message.pending);
   const canSend = question.trim().length >= MIN_LENGTH && !pending;

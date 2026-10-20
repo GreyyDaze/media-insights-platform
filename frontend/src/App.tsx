@@ -1,17 +1,26 @@
 import { useState, type ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 
+import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icon";
 import { Sidebar } from "@/components/Sidebar";
 import { AskPage } from "@/pages/AskPage";
 import { CompositionPage } from "@/pages/CompositionPage";
 import { OverviewPage } from "@/pages/OverviewPage";
 import { TitlesPage } from "@/pages/TitlesPage";
-import { DEFAULT_FILTERS, type Filters } from "@/state/filters";
+import { filtersFromParams, withFilters, type Filters } from "@/state/filters";
 
 export function App(): ReactNode {
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [filters, setFilters] = useState<Filters>(() => filtersFromParams(searchParams));
   const [navOpen, setNavOpen] = useState(false);
+
+  // Keep the URL shareable on explicit changes, preserving unrelated params
+  // (e.g. `q` on the Ask page). Done in the handler to avoid effect loops.
+  const updateFilters = (next: Filters) => {
+    setFilters(next);
+    setSearchParams((prev) => withFilters(prev, next), { replace: true });
+  };
 
   return (
     <div className="shell">
@@ -46,23 +55,21 @@ export function App(): ReactNode {
           <Routes>
             <Route
               path="/"
-              element={<OverviewPage filters={filters} onChange={setFilters} />}
+              element={<OverviewPage filters={filters} onChange={updateFilters} />}
             />
             <Route
               path="/composition"
-              element={<CompositionPage filters={filters} onChange={setFilters} />}
+              element={<CompositionPage filters={filters} onChange={updateFilters} />}
             />
             <Route
               path="/titles"
-              element={<TitlesPage filters={filters} onChange={setFilters} />}
+              element={<TitlesPage filters={filters} onChange={updateFilters} />}
             />
             <Route path="/ask" element={<AskPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
 
-          <footer className="footer">
-            <span>Media Insights Platform</span>
-          </footer>
+          <Footer />
         </main>
       </div>
     </div>

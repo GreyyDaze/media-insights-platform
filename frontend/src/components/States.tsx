@@ -17,6 +17,24 @@ export function ErrorState({ message }: { message: string }): ReactNode {
   );
 }
 
-export function EmptyState({ label = "No data for the selected filters." }: { label?: string }): ReactNode {
+export function EmptyState({
+  label = "No data for the selected filters. Try a wider year range or fewer genres.",
+}: { label?: string }): ReactNode {
   return <div className="state state--empty">{label}</div>;
+}
+
+/** Shimmer placeholder shaped like a chart, shown while a panel loads. */
+export function ChartSkeleton({ height = 300 }: { height?: number }): ReactNode {
+  return (
+    <div
+      className="skeleton skeleton--chart"
+      style={{ height }}
+      role="status"
+      aria-label="Loading chart"
+    >
+      <span className="skeleton__bar skeleton__bar--tall" />
+      <span className="skeleton__bar" />
+      <span className="skeleton__bar skeleton__bar--short" />
+    </div>
+  );
 }

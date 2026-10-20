@@ -716,7 +716,45 @@ body {
 }
 
 .card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-sm);
   margin-bottom: var(--sp-sm);
+}
+
+.card__heading {
+  min-width: 0;
+}
+
+.card__ask {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  color: var(--muted);
+  font-size: var(--fs-label-sm);
+  text-decoration: none;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+
+.card__ask:hover {
+  border-color: var(--tertiary);
+  background: var(--accent-soft);
+  color: var(--primary);
+}
+
+.card__insight {
+  margin: 0 0 var(--sp-sm);
+  padding: 10px 12px;
+  border-left: 2px solid var(--tertiary);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  background: var(--accent-soft);
+  color: var(--on-surface);
+  font-size: var(--fs-body-sm);
+  line-height: 1.45;
 }
 
 .card__title {
@@ -734,6 +772,55 @@ body {
 
 .card__body {
   min-height: 180px;
+}
+
+/* ---- Skeletons ---- */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.05));
+}
+
+.skeleton__bar {
+  height: 14px;
+  width: 100%;
+  border-radius: var(--r-sm);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 25%,
+    rgba(255, 255, 255, 0.12) 37%,
+    rgba(255, 255, 255, 0.06) 63%
+  );
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton__bar--tall {
+  height: 60%;
+  width: 100%;
+}
+
+.skeleton__bar--short {
+  width: 60%;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton__bar {
+    animation: none;
+  }
 }
 
 /* ---- States ---- */
@@ -1280,6 +1367,8 @@ body {
 
 .footer__note {
   color: var(--faint);
+  font-size: var(--fs-label-sm);
+  text-align: right;
 }
 
 /* ---- Responsive ---- */

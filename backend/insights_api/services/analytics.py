@@ -22,7 +22,8 @@ SELECT
         WHERE budget > 0 AND revenue > 0)                                AS avg_roi,
     (SELECT g.name FROM title_genres tg
         JOIN genres g ON g.genre_id = tg.genre_id
-        GROUP BY g.name ORDER BY count(*) DESC LIMIT 1)                  AS top_genre
+        GROUP BY g.name ORDER BY count(*) DESC LIMIT 1)                  AS top_genre,
+    (SELECT max(release_year) FROM titles)                               AS latest_release_year
 """
 
 

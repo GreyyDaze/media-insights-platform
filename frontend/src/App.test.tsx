@@ -14,6 +14,7 @@ const hooks = vi.hoisted(() => ({
   useBudgetCohorts: vi.fn(),
   useTopTitles: vi.fn(),
   useAsk: vi.fn(),
+  useHealth: vi.fn(),
 }));
 
 vi.mock("@/api/hooks", () => hooks);
@@ -25,6 +26,7 @@ const overview: Overview = {
   avg_rating: 6.5,
   avg_roi: 1.54,
   top_genre: "Romance",
+  latest_release_year: 2017,
 };
 
 function dataset(columns: string[], rows: DataSet["rows"]): DataSet {
@@ -45,6 +47,11 @@ describe("App", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     hooks.useOverview.mockReturnValue(resolved(overview));
+    hooks.useHealth.mockReturnValue({
+      data: { status: "ok", version: "0.1.0", database: true, cache: "redis" },
+      isLoading: false,
+      error: null,
+    });
     hooks.useGenreRoi.mockReturnValue(
       resolved(
         dataset(
@@ -105,6 +112,21 @@ describe("App", () => {
     expect(screen.getByRole("region", { name: "Market share" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Budget cohorts" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Seasonality" })).toBeInTheDocument();
+  });
+
+  it("hydrates filters from shareable URL params", () => {
+    renderAt("/?genre=Drama&year_from=1990&year_to=2000");
+
+    expect(screen.getByText("1990–2000")).toBeInTheDocument();
+    expect(screen.getByText("Drama", { selector: ".token" })).toBeInTheDocument();
+  });
+
+  it("pre-fills Ask from a deep-linked question", () => {
+    renderAt("/ask?q=Which%20genres%20have%20the%20best%20ROI%3F");
+
+    expect(screen.getByLabelText(/ask a question/i)).toHaveValue(
+      "Which genres have the best ROI?",
+    );
   });
 
   it("renders the titles table page", () => {

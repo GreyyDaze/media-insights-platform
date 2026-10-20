@@ -8,6 +8,7 @@ from sqlalchemy import Engine
 from .bigquery import BigQueryExecutor
 from .cache import Cache
 from .config import ApiSettings, get_api_settings
+from .ratelimit import RateLimiter
 from .services.nl2sql import Retriever, SqlGenerator, Summarizer
 
 
@@ -37,3 +38,7 @@ def get_retriever(request: Request) -> Retriever:
 
 def get_bigquery(request: Request) -> BigQueryExecutor | None:
     return getattr(request.app.state, "bigquery", None)
+
+
+def get_rate_limiter(request: Request) -> RateLimiter | None:
+    return getattr(request.app.state, "rate_limiter", None)

@@ -14,6 +14,7 @@ import type { DataSet } from "@/api/types";
 import { toRecords } from "@/api/transform";
 import { colorFor } from "@/lib/palette";
 import { formatYear } from "@/lib/dates";
+import { genreRoiInsight } from "@/lib/insights";
 import { pivotSeries } from "@/lib/series";
 import { ChartCard } from "../ChartCard";
 
@@ -43,6 +44,8 @@ export function GenreROIChart({
       isLoading={isLoading}
       error={error}
       isEmpty={data.length === 0}
+      insight={genreRoiInsight(dataset)}
+      askPrompt="Which genres have the best ROI over time?"
     >
       <ResponsiveContainer width="100%" height={300}>
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
