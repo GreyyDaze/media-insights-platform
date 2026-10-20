@@ -1,13 +1,10 @@
 """Retrieval over the metadata corpus (RAG).
 
-The default backend embeds the tiny corpus in memory and ranks by cosine
-similarity. A pgvector backend is provided for parity with the plan and for
-larger corpora; it is selected via ``NL2SQL_RETRIEVAL_BACKEND=pgvector`` and
-reads the ``nl2sql_documents`` table that :func:`index_documents` populates.
+The corpus is embedded with ``fastembed`` and stored in the serving Postgres via
+the ``pgvector`` extension (``nl2sql_documents``). :func:`index_documents`
+populates it; :class:`PgVectorRetriever` runs k-NN over it.
 
-Both backends satisfy the same :class:`Retriever` protocol, so the pipeline —
-and its tests — do not care which one is active. When RAG is disabled the
-caller simply passes no retriever to the pipeline.
+When RAG is disabled the caller simply passes no retriever to the pipeline.
 """
 
 from __future__ import annotations
@@ -28,32 +25,6 @@ _VECTOR_TABLE = "nl2sql_documents"
 
 class Retriever(Protocol):
     def retrieve(self, query: str, k: int = 6) -> list[RetrievedDoc]: ...
-
-
-def _dot(a: Sequence[float], b: Sequence[float]) -> float:
-    return sum(x * y for x, y in zip(a, b, strict=True))
-
-
-class InMemoryRetriever:
-    """Cosine similarity over an in-process embedding matrix."""
-
-    def __init__(
-        self, embedder: Embedder, docs: Sequence[RetrievedDoc] | None = None
-    ) -> None:
-        self.embedder = embedder
-        self.docs = list(docs) if docs is not None else list(build_corpus())
-        self._matrix = embedder.embed([doc.text for doc in self.docs]) if self.docs else []
-
-    def retrieve(self, query: str, k: int = 6) -> list[RetrievedDoc]:
-        if not self.docs:
-            return []
-        query_vector = self.embedder.embed_one(query)
-        scored = [
-            (_dot(query_vector, vector), doc)
-            for vector, doc in zip(self._matrix, self.docs, strict=True)
-        ]
-        scored.sort(key=lambda item: item[0], reverse=True)
-        return [doc for score, doc in scored[:k] if score > 0]
 
 
 class PgVectorRetriever:
@@ -86,8 +57,10 @@ def ensure_vector_schema(engine: Engine, dim: int) -> None:
         "  kind TEXT NOT NULL,"
         "  title TEXT NOT NULL,"
         "  body TEXT NOT NULL,"
+        "  sql TEXT,"
         f"  embedding vector({dim})"
         ");"
+        f"ALTER TABLE {_VECTOR_TABLE} ADD COLUMN IF NOT EXISTS sql TEXT;"
     )
     with engine.begin() as conn:
         conn.exec_driver_sql(ddl)
@@ -105,17 +78,19 @@ def index_documents(
             literal = "[" + ",".join(f"{v:.6f}" for v in vector) + "]"
             conn.execute(
                 text(
-                    f"INSERT INTO {_VECTOR_TABLE} (doc_id, kind, title, body, embedding) "
-                    "VALUES (:doc_id, :kind, :title, :body, CAST(:vec AS vector)) "
+                    f"INSERT INTO {_VECTOR_TABLE} "
+                    "(doc_id, kind, title, body, sql, embedding) "
+                    "VALUES (:doc_id, :kind, :title, :body, :sql, CAST(:vec AS vector)) "
                     "ON CONFLICT (doc_id) DO UPDATE SET kind = EXCLUDED.kind, "
                     "title = EXCLUDED.title, body = EXCLUDED.body, "
-                    "embedding = EXCLUDED.embedding"
+                    "sql = EXCLUDED.sql, embedding = EXCLUDED.embedding"
                 ),
                 {
                     "doc_id": doc.doc_id,
                     "kind": doc.kind,
                     "title": doc.title,
                     "body": doc.text,
+                    "sql": doc.sql,
                     "vec": literal,
                 },
             )
@@ -125,15 +100,17 @@ def index_documents(
 
 def build_retriever(
     *,
-    backend: str = "memory",
-    embedding_backend: str = "hashing",
-    dim: int = 256,
+    backend: str = "pgvector",
+    embedding_backend: str = "fastembed",
     engine: Engine | None = None,
 ) -> Retriever:
-    """Construct the configured retriever (defaults to in-memory)."""
-    embedder = build_embedder(embedding_backend, dim)
-    if backend == "pgvector":
-        if engine is None:
-            raise ValueError("pgvector retrieval requires a database engine.")
-        return PgVectorRetriever(engine, embedder)
-    return InMemoryRetriever(embedder)
+    """Construct the pgvector retriever, indexing the corpus so it is ready."""
+    if backend != "pgvector":
+        raise RuntimeError(
+            f"Unsupported NL2SQL_RETRIEVAL_BACKEND={backend!r}; only 'pgvector' is supported."
+        )
+    if engine is None:
+        raise ValueError("pgvector retrieval requires a database engine.")
+    embedder = build_embedder(embedding_backend)
+    index_documents(engine, embedder)
+    return PgVectorRetriever(engine, embedder)

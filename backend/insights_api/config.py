@@ -52,9 +52,8 @@ class ApiSettings(BaseSettings):
 
     # --- Retrieval (RAG over schema/glossary/examples) ----------------------
     nl2sql_rag_enabled: bool = True
-    nl2sql_retrieval_backend: str = "memory"  # memory | pgvector
-    nl2sql_embedding_backend: str = "hashing"  # hashing | fastembed
-    nl2sql_embedding_dim: int = Field(default=256, ge=8)
+    nl2sql_retrieval_backend: str = "pgvector"  # only pgvector is supported
+    nl2sql_embedding_backend: str = "fastembed"  # only fastembed is supported
     nl2sql_retrieval_k: int = Field(default=6, ge=1, le=20)
 
     # --- Logging ------------------------------------------------------------

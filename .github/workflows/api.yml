@@ -53,6 +53,7 @@ jobs:
             -e OPENAI_API_KEY=smoke-test-key \
             -e DATABASE_URL="postgresql+psycopg2://smoke:smoke@localhost:5432/smoke" \
             -e REDIS_URL="redis://localhost:6379/0" \
+            -e NL2SQL_RAG_ENABLED=false \
             insights-api:ci
 
       - name: Wait for health endpoint

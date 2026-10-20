@@ -5,7 +5,6 @@ from .confidence import HIGH, LOW, MEDIUM, score_confidence
 from .generation import GeneratedQuery, GenerationError, parse_generated_query
 from .pipeline import AskResult, answer_question
 from .retrieval import (
-    InMemoryRetriever,
     PgVectorRetriever,
     Retriever,
     build_retriever,
@@ -30,7 +29,6 @@ __all__ = [
     "parse_generated_query",
     "AskResult",
     "answer_question",
-    "InMemoryRetriever",
     "PgVectorRetriever",
     "Retriever",
     "build_retriever",

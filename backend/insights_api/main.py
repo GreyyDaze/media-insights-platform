@@ -45,7 +45,6 @@ def build_runtime(settings: ApiSettings) -> Runtime:
         build_retriever(
             backend=settings.nl2sql_retrieval_backend,
             embedding_backend=settings.nl2sql_embedding_backend,
-            dim=settings.nl2sql_embedding_dim,
             engine=engine,
         )
         if settings.nl2sql_rag_enabled

@@ -270,9 +270,10 @@ size (simple non-empty aggregation → high; joins/wide projections/validator
 edits → medium; empty result/ambiguous terms/multiple assumptions → low) — so the
 model cannot grade itself. (AI-architecture notes live in the local `docs/` folder.)
 
-Register the optional RAG backends with env vars (defaults are offline and free):
-`NL2SQL_RAG_ENABLED`, `NL2SQL_RETRIEVAL_BACKEND` (`memory` | `pgvector`),
-`NL2SQL_EMBEDDING_BACKEND` (`hashing` | `fastembed`), `NL2SQL_RETRIEVAL_K`.
+RAG uses **pgvector** (in the serving Postgres) with **fastembed** embeddings;
+the corpus is indexed into `nl2sql_documents` at startup. Env vars:
+`NL2SQL_RAG_ENABLED`, `NL2SQL_RETRIEVAL_BACKEND=pgvector`,
+`NL2SQL_EMBEDDING_BACKEND=fastembed`, `NL2SQL_RETRIEVAL_K`.
 
 ## 🤖 AI Tools in My Development Process
 
@@ -310,10 +311,10 @@ more importantly, how I reviewed and corrected their output.
 - **Embedding the full movies dataset for RAG.** Rejected — expensive, slow, and
   a data-governance smell. The retriever indexes *metadata only* (schema,
   glossary, example Q&A), never the data rows.
-- **Making `pgvector` + `fastembed` hard dependencies** (with a model download at
-  import time). Rejected; they're optional extras. The default RAG path is
-  in-memory + feature-hashing: offline, deterministic, free, and light enough to
-  deploy.
+- **An in-memory + feature-hashing fallback for RAG.** Rejected as the default:
+  it hid the production path and added a second code path with no product value.
+  `pgvector` + `fastembed` are now the only, required path — indexed into the
+  serving Postgres at startup, with no silent fallback.
 - **Untyped response parsing** (`Any` / `dict`). Rejected; the model reply is
   parsed into a strict Pydantic `GeneratedQuery` model, and anything that doesn't
   conform is rejected before execution.
