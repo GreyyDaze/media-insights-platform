@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Send, Sparkles } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 import { useAsk } from "@/api/hooks";
 import type { AskResponse } from "@/api/types";
 import { errorMessage } from "@/lib/error";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ErrorState, LoadingState } from "../States";
 import { AssumptionsList } from "./AssumptionsList";
 import { ConfidenceBadge } from "./ConfidenceBadge";
@@ -27,23 +30,31 @@ type Message =
 function AssistantAnswer({ result }: { result: AskResponse }): ReactNode {
   if (result.rejected) {
     return (
-      <div className="ask__rejected" role="alert">
-        <h3 className="ask__rejected-title">Query blocked by the safety validator</h3>
-        <p className="ask__rejected-reason">
+      <div
+        className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3"
+        role="alert"
+      >
+        <h3 className="text-sm font-semibold text-destructive">Query blocked</h3>
+        <p className="text-sm text-destructive/90">
           {result.reason ?? "The generated SQL did not pass validation."}
         </p>
         {result.sql ? <SQLDisplay sql={result.sql} /> : null}
-        <p className="ask__rejected-hint">Nothing was executed. Try rephrasing your question.</p>
+        <p className="text-xs text-muted-foreground">
+          Nothing was executed. Try rephrasing your question.
+        </p>
       </div>
     );
   }
 
   return (
-    <>
-      <div className="chat-bubble__head">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
         <ConfidenceBadge confidence={result.confidence} />
         {result.source === "bigquery" ? (
-          <span className="ask__source" title="Answered from the BigQuery warehouse">
+          <span
+            className="rounded-md border bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground"
+            title="Answered from the BigQuery warehouse"
+          >
             warehouse
           </span>
         ) : null}
@@ -52,7 +63,7 @@ function AssistantAnswer({ result }: { result: AskResponse }): ReactNode {
       <ResultChart columns={result.columns} rows={result.rows} />
       <SummaryText summary={result.summary} warnings={result.warnings} />
       <AssumptionsList assumptions={result.assumptions} />
-    </>
+    </div>
   );
 }
 
@@ -65,7 +76,7 @@ export function AskAIPanel(): ReactNode {
   const idRef = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Consume deep-linked questions from panel "Ask AI" chips, then drop the param.
+  // Consume deep-linked questions from panel "Ask about this" chips, then drop the param.
   useEffect(() => {
     const preset = searchParams.get("q");
     if (!preset) return;
@@ -126,46 +137,53 @@ export function AskAIPanel(): ReactNode {
   };
 
   return (
-    <section className="card chat" aria-label="AI chat">
-      <header className="chat__header">
-        <h2 className="card__title">AI Ask</h2>
-        <p className="card__subtitle">
-          Ask a question in plain English — the generated SQL is validated before it runs
-        </p>
-      </header>
-
-      <div className="chat__thread" role="log" aria-live="polite" aria-label="Conversation">
+    <section
+      aria-label="AI chat"
+      className="flex h-[68vh] min-h-[440px] flex-col overflow-hidden rounded-xl border bg-card shadow-sm"
+    >
+      <div
+        className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
+        role="log"
+        aria-live="polite"
+        aria-label="Conversation"
+      >
         {messages.length === 0 ? (
-          <div className="chat__empty">
-            <p className="chat__empty-title">Ask the data anything</p>
-            <p className="chat__empty-hint">
-              Questions are turned into validated, read-only SQL. Try one of these:
-            </p>
-            <div className="chat__examples">
+          <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+            <span className="flex size-10 items-center justify-center rounded-full bg-primary/10">
+              <Sparkles className="size-5 text-primary" aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold">Ask the data anything</p>
+              <p className="text-xs text-muted-foreground">
+                Questions are turned into validated, read-only SQL. Try one of these:
+              </p>
+            </div>
+            <div className="flex max-w-md flex-wrap justify-center gap-2">
               {EXAMPLES.map((example) => (
-                <button
+                <Button
                   key={example}
                   type="button"
-                  className="chat__example"
+                  variant="outline"
+                  size="sm"
+                  className="h-auto rounded-full px-3 py-1.5 text-xs font-normal"
                   onClick={() => setQuestion(example)}
                 >
                   {example}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
         ) : (
           messages.map((message) =>
             message.role === "user" ? (
-              <div key={message.id} className="chat-msg chat-msg--user">
-                <div className="chat-bubble chat-bubble--user">{message.text}</div>
+              <div key={message.id} className="flex justify-end">
+                <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground">
+                  {message.text}
+                </div>
               </div>
             ) : (
-              <div key={message.id} className="chat-msg chat-msg--assistant">
-                <span className="chat-avatar" aria-hidden="true">
-                  AI
-                </span>
-                <div className="chat-bubble chat-bubble--assistant">
+              <div key={message.id} className="flex justify-start">
+                <div className="max-w-[88%] space-y-3 rounded-2xl rounded-bl-sm border bg-background px-4 py-3 text-sm shadow-xs">
                   {message.pending ? (
                     <LoadingState label="Generating and validating SQL…" />
                   ) : message.error ? (
@@ -182,14 +200,13 @@ export function AskAIPanel(): ReactNode {
       </div>
 
       <form
-        className="chat__composer"
+        className="flex items-end gap-2 border-t p-3"
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
         <textarea
-          className="chat__input"
           aria-label="Ask a question about the data"
           placeholder="Ask a question about the data…"
           rows={1}
@@ -203,13 +220,19 @@ export function AskAIPanel(): ReactNode {
               if (canSend) void submit();
             }
           }}
+          className={cn(
+            "border-input placeholder:text-muted-foreground flex min-h-9 w-full resize-none rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none",
+            "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
+            "disabled:cursor-not-allowed disabled:opacity-50",
+          )}
         />
-        <button type="submit" className="chat__send" disabled={!canSend}>
+        <Button type="submit" size="sm" disabled={!canSend} className="h-9 shrink-0">
+          <Send className="size-3.5" aria-hidden="true" />
           {pending ? "Asking…" : "Send"}
-        </button>
+        </Button>
       </form>
 
-      <p className="chat__notice">
+      <p className="border-t px-4 py-2.5 text-[11px] text-muted-foreground">
         Guardrails: SELECT-only, allow-listed tables/columns, enforced row limit, read-only
         transaction. This SQL is auto-generated — always verify results against source data.
       </p>

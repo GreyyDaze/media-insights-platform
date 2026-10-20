@@ -20,8 +20,7 @@ export function OverviewPage({ filters, onChange }: OverviewPageProps): ReactNod
   return (
     <>
       <PageHeader
-        eyebrow="Overview"
-        title="Media Insights Platform"
+        title="Overview"
         subtitle="Headline figures and genre return trends across the catalogue"
       />
       <FilterBar filters={filters} onChange={onChange} />
@@ -30,11 +29,9 @@ export function OverviewPage({ filters, onChange }: OverviewPageProps): ReactNod
         isLoading={overview.isLoading}
         error={errorMessage(overview.error)}
       />
-      <div className="grid grid--full">
-        <LazySection minHeight={360}>
-          <GenreRoiPanel filters={filters} />
-        </LazySection>
-      </div>
+      <LazySection minHeight={360}>
+        <GenreRoiPanel filters={filters} />
+      </LazySection>
     </>
   );
 }

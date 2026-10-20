@@ -94,7 +94,7 @@ describe("App", () => {
     renderAt("/");
 
     expect(screen.getByText("20,000")).toBeInTheDocument();
-    expect(screen.getByText("Romance", { selector: ".kpi__value" })).toBeInTheDocument();
+    expect(screen.getByText("Romance")).toBeInTheDocument();
 
     for (const label of ["Overview", "Composition", "Titles", "Ask AI"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();

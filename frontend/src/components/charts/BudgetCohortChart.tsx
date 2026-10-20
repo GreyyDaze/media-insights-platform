@@ -3,7 +3,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -12,7 +11,6 @@ import {
 
 import { asNumber, asString, toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
-import { colorFor } from "@/lib/palette";
 import { budgetCohortInsight } from "@/lib/insights";
 import { formatCompact, formatRoi } from "@/lib/format";
 import { CHART_AXIS, CHART_GRID, CHART_TOOLTIP } from "@/lib/chartTheme";
@@ -60,11 +58,7 @@ export function BudgetCohortChart({
             {...CHART_TOOLTIP}
             formatter={(value) => formatRoi(Number(value ?? 0))}
           />
-          <Bar dataKey="avg_roi" radius={[4, 4, 0, 0]}>
-            {data.map((entry, index) => (
-              <Cell key={entry.quartile} fill={colorFor(index)} />
-            ))}
-          </Bar>
+          <Bar dataKey="avg_roi" fill="#2563eb" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </ChartCard>

@@ -1,53 +1,60 @@
-import type { ReactNode } from "react";
+import { BarChart3, LayoutGrid, ListChecks, Sparkles } from "lucide-react";
+import type { ComponentType } from "react";
 import { NavLink } from "react-router-dom";
 
-import { Icon, type IconName } from "./Icon";
+import { cn } from "@/lib/utils";
 
 interface NavItem {
   to: string;
   label: string;
-  icon: IconName;
+  icon: ComponentType<{ className?: string }>;
   end?: boolean;
 }
 
 const NAV: NavItem[] = [
-  { to: "/", label: "Overview", icon: "overview", end: true },
-  { to: "/composition", label: "Composition", icon: "composition" },
-  { to: "/titles", label: "Titles", icon: "titles" },
-  { to: "/ask", label: "Ask AI", icon: "ask" },
+  { to: "/", label: "Overview", icon: LayoutGrid, end: true },
+  { to: "/composition", label: "Composition", icon: BarChart3 },
+  { to: "/titles", label: "Titles", icon: ListChecks },
+  { to: "/ask", label: "Ask AI", icon: Sparkles },
 ];
 
 interface SidebarProps {
-  open: boolean;
   onNavigate: () => void;
 }
 
 /** Primary navigation rail. */
-export function Sidebar({ open, onNavigate }: SidebarProps): ReactNode {
+export function Sidebar({ onNavigate }: SidebarProps) {
   return (
-    <aside className={`sidebar${open ? " sidebar--open" : ""}`} aria-label="Primary">
-      <div className="sidebar__brand">
-        <span className="sidebar__mark" aria-hidden="true" />
-        <div className="sidebar__brand-text">
-          <span className="sidebar__name">Media Insights</span>
-          <span className="sidebar__sub">Platform</span>
+    <div className="flex h-full flex-col gap-6 p-4">
+      <div className="flex items-center gap-2.5 px-1">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary">
+          <BarChart3 className="size-4 text-primary-foreground" aria-hidden="true" />
+        </span>
+        <div className="flex flex-col leading-tight">
+          <span className="text-sm font-semibold">Media Insights</span>
+          <span className="text-xs text-muted-foreground">Platform</span>
         </div>
       </div>
 
-      <nav className="sidebar__nav">
+      <nav className="flex flex-col gap-0.5" aria-label="Primary">
         {NAV.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
             end={item.end}
             onClick={onNavigate}
-            className={({ isActive }) => `side-link${isActive ? " side-link--active" : ""}`}
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
+                isActive && "bg-accent font-medium text-accent-foreground",
+              )
+            }
           >
-            <Icon name={item.icon} />
+            <item.icon className="size-4" aria-hidden="true" />
             <span>{item.label}</span>
           </NavLink>
         ))}
       </nav>
-    </aside>
+    </div>
   );
 }

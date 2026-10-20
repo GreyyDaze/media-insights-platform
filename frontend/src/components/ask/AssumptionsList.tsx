@@ -5,9 +5,11 @@ import type { ReactNode } from "react";
 export function AssumptionsList({ assumptions }: { assumptions: string[] }): ReactNode {
   if (assumptions.length === 0) return null;
   return (
-    <div className="ask__assumptions">
-      <h4 className="ask__assumptions-title">Assumptions</h4>
-      <ul className="ask__assumptions-list">
+    <div className="space-y-1.5 border-l-2 pl-3">
+      <h4 className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        Assumptions
+      </h4>
+      <ul className="space-y-1 text-xs text-muted-foreground">
         {assumptions.map((assumption) => (
           <li key={assumption}>{assumption}</li>
         ))}

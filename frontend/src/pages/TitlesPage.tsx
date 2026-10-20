@@ -15,8 +15,7 @@ export function TitlesPage({ filters, onChange }: TitlesPageProps): ReactNode {
   return (
     <>
       <PageHeader
-        eyebrow="Titles"
-        title="Top-rated titles"
+        title="Titles"
         subtitle="The highest-rated title in each genre, sortable and paginated"
       />
       <FilterBar filters={filters} onChange={onChange} />

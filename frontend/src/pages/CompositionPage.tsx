@@ -15,12 +15,11 @@ export function CompositionPage({ filters, onChange }: CompositionPageProps): Re
   return (
     <>
       <PageHeader
-        eyebrow="Composition"
-        title="Market share & seasonality"
+        title="Composition"
         subtitle="How the catalogue is distributed across genres, budgets and release months"
       />
       <FilterBar filters={filters} onChange={onChange} />
-      <div className="grid grid--two">
+      <div className="grid gap-6 xl:grid-cols-2">
         <LazySection>
           <MarketSharePanel filters={filters} />
         </LazySection>
@@ -28,11 +27,9 @@ export function CompositionPage({ filters, onChange }: CompositionPageProps): Re
           <BudgetPanel filters={filters} />
         </LazySection>
       </div>
-      <div className="grid grid--full">
-        <LazySection>
-          <SeasonalPanel filters={filters} />
-        </LazySection>
-      </div>
+      <LazySection>
+        <SeasonalPanel filters={filters} />
+      </LazySection>
     </>
   );
 }

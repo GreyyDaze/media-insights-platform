@@ -32,20 +32,24 @@ export function ResultChart({ columns, rows }: ResultChartProps): ReactNode {
 
   if (plan.kind === "table") {
     return (
-      <div className="result-table" data-testid="result-table">
-        <table>
+      <div className="overflow-x-auto rounded-md border" data-testid="result-table">
+        <table className="w-full caption-bottom text-xs">
           <thead>
-            <tr>
+            <tr className="border-b bg-muted/50">
               {columns.map((column) => (
-                <th key={column}>{column}</th>
+                <th key={column} className="px-2.5 py-1.5 text-left font-medium">
+                  {column}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
             {rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
+              <tr key={rowIndex} className="border-b last:border-0">
                 {row.map((value, cellIndex) => (
-                  <td key={cellIndex}>{value === null ? "—" : String(value)}</td>
+                  <td key={cellIndex} className="px-2.5 py-1.5">
+                    {value === null ? "—" : String(value)}
+                  </td>
                 ))}
               </tr>
             ))}

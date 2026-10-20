@@ -9,6 +9,6 @@ describe("SQLDisplay", () => {
 
     expect(screen.getByText("SQL executed (read-only)")).toBeInTheDocument();
     expect(screen.getByTestId("sql-display")).toHaveTextContent("SELECT genre FROM mv_genre_roi");
-    expect(container.querySelector(".sql__token--keyword")).toHaveTextContent("SELECT");
+    expect(container.querySelector(".text-sky-300")).toHaveTextContent("SELECT");
   });
 });

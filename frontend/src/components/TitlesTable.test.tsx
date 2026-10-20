@@ -34,7 +34,7 @@ const dataset: DataSet = {
 };
 
 function bodyRows(container: HTMLElement): string[] {
-  return Array.from(container.querySelectorAll(".table__row")).map(
+  return Array.from(container.querySelectorAll("tbody tr")).map(
     (row) => row.querySelector('[data-key="title"]')?.textContent ?? "",
   );
 }
@@ -50,7 +50,7 @@ describe("TitlesTable", () => {
     const { container } = renderTable(dataset);
     const header = screen.getByRole("columnheader", { name: /rating/i });
 
-    await userEvent.click(header);
+    await userEvent.click(screen.getByRole("button", { name: /rating/i }));
 
     expect(bodyRows(container)).toEqual(["Charlie", "Alpha", "Bravo"]);
     expect(header).toHaveAttribute("aria-sort", "ascending");

@@ -9,9 +9,9 @@ export function Footer(): ReactNode {
   const through = overview.data?.latest_release_year;
 
   return (
-    <footer className="footer">
+    <footer className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-4 text-xs text-muted-foreground">
       <span>Media Insights Platform</span>
-      <span className="footer__note">
+      <span>
         {through ? `Catalogue through ${through}` : "Entertainment catalogue"}
         {health.data ? ` · API v${health.data.version}` : ""}
         {" · "}

@@ -8,11 +8,14 @@ describe("ConfidenceBadge", () => {
     render(<ConfidenceBadge confidence="high" />);
     const badge = screen.getByRole("status");
     expect(badge).toHaveTextContent("Confidence: High");
-    expect(badge).toHaveClass("badge--high");
+    expect(badge).toHaveAttribute("data-confidence", "high");
+    expect(badge).toHaveClass("text-emerald-700");
   });
 
   it("falls back to low for an unknown level", () => {
     render(<ConfidenceBadge confidence="mystery" />);
-    expect(screen.getByRole("status")).toHaveClass("badge--low");
+    const badge = screen.getByRole("status");
+    expect(badge).toHaveClass("text-red-700");
+    expect(badge).toHaveTextContent("Confidence: Low");
   });
 });

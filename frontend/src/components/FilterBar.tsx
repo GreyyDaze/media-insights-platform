@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 
-import { Icon } from "@/components/Icon";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   activeFilterCount,
   resetFilters,
@@ -23,8 +27,8 @@ export function FilterBar({ filters, onChange }: FilterBarProps): ReactNode {
   const activeCount = activeFilterCount(filters);
 
   return (
-    <section className="filterbar" aria-label="Filters">
-      <div className="filterbar__row">
+    <section aria-label="Filters" className="flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <GenreSelect filters={filters} onChange={onChange} />
         <DateRangeFilter
           from={filters.yearFrom}
@@ -33,20 +37,24 @@ export function FilterBar({ filters, onChange }: FilterBarProps): ReactNode {
           max={YEAR_MAX}
           onChange={(from, to) => onChange(setYearRange(filters, from, to))}
         />
-        <button
+        <Button
           type="button"
-          className="filterbar__clear"
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground"
           onClick={() => onChange(resetFilters())}
           disabled={activeCount === 0}
         >
           Clear all{activeCount > 0 ? ` (${activeCount})` : ""}
-        </button>
+        </Button>
       </div>
 
       {activeCount > 0 ? (
         <ActiveTokens filters={filters} onChange={onChange} />
       ) : (
-        <p className="filterbar__hint">Showing all titles — refine by genre or release year.</p>
+        <p className="text-xs text-muted-foreground">
+          Showing all titles — refine by genre or release year.
+        </p>
       )}
     </section>
   );
@@ -60,102 +68,80 @@ function genreLabel(selected: readonly string[]): string {
 
 function GenreSelect({ filters, onChange }: FilterBarProps): ReactNode {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const rootRef = useRef<HTMLDivElement>(null);
+  const count = filters.genres.length;
 
   useEffect(() => {
     if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
-    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
-    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
-
-  useEffect(() => {
-    if (!open) setQuery("");
-  }, [open]);
-
-  const needle = query.trim().toLowerCase();
-  const options = needle ? GENRES.filter((genre) => genre.toLowerCase().includes(needle)) : GENRES;
-  const count = filters.genres.length;
 
   return (
-    <div className="genreselect" ref={rootRef}>
-      <button
-        type="button"
-        className="genreselect__trigger"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        onClick={() => setOpen((value) => !value)}
-      >
-        <span className="genreselect__text">{genreLabel(filters.genres)}</span>
-        {count > 0 && <span className="genreselect__count">{count}</span>}
-        <span className="genreselect__caret" aria-hidden="true">
-          <Icon name="chevron" />
-        </span>
-      </button>
-
-      {open && (
-        <div className="genreselect__menu" role="dialog" aria-label="Filter by genre">
-          <input
-            type="search"
-            className="genreselect__search"
-            placeholder="Search genres"
-            aria-label="Search genres"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <ul className="genreselect__list">
-            {options.map((genre) => {
-              const checked = filters.genres.includes(genre);
-              return (
-                <li key={genre}>
-                  <label className="genreselect__option">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => onChange(toggleGenre(filters, genre))}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline" size="sm" aria-haspopup="dialog">
+          <span>{genreLabel(filters.genres)}</span>
+          {count > 0 && (
+            <span className="rounded bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
+              {count}
+            </span>
+          )}
+          <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 p-0" align="start">
+        <Command>
+          <CommandInput placeholder="Search genres" aria-label="Search genres" />
+          <CommandList>
+            <CommandEmpty>No genres match.</CommandEmpty>
+            <CommandGroup>
+              {GENRES.map((genre) => (
+                <CommandItem
+                  key={genre}
+                  value={genre}
+                  onSelect={() => {
+                    onChange(toggleGenre(filters, genre));
+                  }}
+                  className="justify-start gap-2"
+                >
+                  <label className="flex cursor-pointer items-center gap-2">
+                    <Checkbox
+                      checked={filters.genres.includes(genre)}
+                      onCheckedChange={() => onChange(toggleGenre(filters, genre))}
+                      aria-label={genre}
+                      onClick={(event) => event.stopPropagation()}
                     />
-                    <span className="genreselect__option-label">{genre}</span>
-                    {checked && (
-                      <span className="genreselect__option-check" aria-hidden="true">
-                        <Icon name="check" />
-                      </span>
-                    )}
+                    <span>{genre}</span>
                   </label>
-                </li>
-              );
-            })}
-            {options.length === 0 && <li className="genreselect__empty">No genres match “{query}”.</li>}
-          </ul>
-          <div className="genreselect__footer">
-            <button
-              type="button"
-              className="genreselect__action"
-              onClick={() => onChange({ ...filters, genres: [...GENRES] })}
-            >
-              Select all
-            </button>
-            <button
-              type="button"
-              className="genreselect__action"
-              onClick={() => onChange({ ...filters, genres: [] })}
-              disabled={count === 0}
-            >
-              Clear
-            </button>
-          </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+        <div className="flex items-center justify-between border-t p-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange({ ...filters, genres: [...GENRES] })}
+          >
+            Select all
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={count === 0}
+            onClick={() => onChange({ ...filters, genres: [] })}
+          >
+            Clear
+          </Button>
         </div>
-      )}
-    </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -163,32 +149,39 @@ function ActiveTokens({ filters, onChange }: FilterBarProps): ReactNode {
   const yearActive = filters.yearFrom !== YEAR_MIN || filters.yearTo !== YEAR_MAX;
 
   return (
-    <div className="filterbar__active">
-      <span className="filterbar__active-label">Active</span>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs font-medium text-muted-foreground">Active</span>
       {filters.genres.map((genre) => (
-        <span key={genre} className="token">
+        <span
+          key={genre}
+          className="token inline-flex h-6 items-center gap-1 rounded-md border bg-secondary/60 pr-1 pl-2 text-xs font-medium"
+        >
           {genre}
-          <button
+          <Button
             type="button"
-            className="token__remove"
+            variant="ghost"
+            size="icon"
             aria-label={`Remove ${genre}`}
+            className="size-5 rounded-sm hover:bg-secondary"
             onClick={() => onChange(toggleGenre(filters, genre))}
           >
-            ×
-          </button>
+            <X className="size-3" />
+          </Button>
         </span>
       ))}
       {yearActive && (
-        <span className="token">
+        <span className="token inline-flex h-6 items-center gap-1 rounded-md border bg-secondary/60 pr-1 pl-2 text-xs font-medium">
           {filters.yearFrom}–{filters.yearTo}
-          <button
+          <Button
             type="button"
-            className="token__remove"
+            variant="ghost"
+            size="icon"
             aria-label="Remove release year filter"
+            className="size-5 rounded-sm hover:bg-secondary"
             onClick={() => onChange(setYearRange(filters, YEAR_MIN, YEAR_MAX))}
           >
-            ×
-          </button>
+            <X className="size-3" />
+          </Button>
         </span>
       )}
     </div>

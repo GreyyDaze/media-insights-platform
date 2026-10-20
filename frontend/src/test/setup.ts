@@ -13,3 +13,8 @@ if (!("ResizeObserver" in globalThis)) {
     writable: true,
   });
 }
+
+/** jsdom lacks scrollIntoView, which cmdk and the chat thread rely on. */
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}

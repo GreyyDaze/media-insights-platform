@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
@@ -8,6 +8,23 @@ import { nextSort, pageSlice, sortRecords, totalPages, type SortState } from "@/
 import { formatInt } from "@/lib/format";
 import { formatYear } from "@/lib/dates";
 import { topTitlesInsight } from "@/lib/insights";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ChartCard } from "./ChartCard";
 
 interface TitlesTableProps {
@@ -26,10 +43,8 @@ const COLUMNS: Array<{ key: string; label: string; numeric?: boolean }> = [
 ];
 
 const PAGE_SIZES = [25, 50, 100];
-const ROW_HEIGHT = 40;
-const VIEWPORT_HEIGHT = 440;
 
-/** Sortable, paginated, virtualized table of top-rated titles. */
+/** Sortable, paginated table of top-rated titles. */
 export function TitlesTable({
   dataset,
   isLoading = false,
@@ -38,59 +53,20 @@ export function TitlesTable({
   const [sort, setSort] = useState<SortState | null>({ key: "rank_in_genre", direction: "asc" });
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   const rows = useMemo(() => toRecords(dataset), [dataset]);
   const sorted = useMemo(() => sortRecords(rows, sort), [rows, sort]);
   const pages = totalPages(sorted.length, pageSize);
   const safePage = Math.min(page, pages - 1);
-  const pageRows = useMemo(() => pageSlice(sorted, safePage, pageSize), [sorted, safePage, pageSize]);
-
-  const virtualizer = useVirtualizer({
-    count: pageRows.length,
-    getScrollElement: () => scrollRef.current,
-    estimateSize: () => ROW_HEIGHT,
-    overscan: 8,
-  });
-  const virtualItems = virtualizer.getVirtualItems();
-  // Fallback for environments without measured layout (e.g. tests, SSR).
-  const virtualize = virtualItems.length > 0 && virtualItems.length < pageRows.length;
+  const pageRows = useMemo(
+    () => pageSlice(sorted, safePage, pageSize),
+    [sorted, safePage, pageSize],
+  );
 
   const onSort = (key: string) => {
     setSort((current) => nextSort(current, key));
     setPage(0);
   };
-
-  const renderRow = (row: (typeof pageRows)[number], index: number, style?: React.CSSProperties) => (
-    <div className="table__row" key={index} style={style} role="row">
-      <span className="table__cell" role="cell" data-key="title">
-        {String(row.title ?? "")}
-      </span>
-      <span className="table__cell" role="cell">
-        <span
-          className="tag"
-          style={{ borderColor: colorFor(String(row.genre).length) }}
-          data-key="genre"
-        >
-          {String(row.genre ?? "")}
-        </span>
-      </span>
-      <span className="table__cell table__cell--num" role="cell">
-        {row.release_year === null || row.release_year === undefined
-          ? ""
-          : formatYear(Number(row.release_year))}
-      </span>
-      <span className="table__cell table__cell--num" role="cell">
-        {String(row.rating ?? "")}
-      </span>
-      <span className="table__cell table__cell--num" role="cell">
-        {formatInt(Number(row.vote_count ?? 0))}
-      </span>
-      <span className="table__cell table__cell--num" role="cell">
-        {String(row.rank_in_genre ?? "")}
-      </span>
-    </div>
-  );
 
   return (
     <ChartCard
@@ -102,77 +78,125 @@ export function TitlesTable({
       insight={topTitlesInsight(dataset)}
       askPrompt="Which titles have the highest ratings?"
     >
-      <div className="table">
-        <div className="table__head" role="row">
-          {COLUMNS.map((column) => (
-            <button
-              type="button"
-              key={column.key}
-              role="columnheader"
-              aria-sort={sort?.key === column.key ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
-              className={`table__cell table__cell--head${column.numeric ? " table__cell--num" : ""}`}
-              onClick={() => onSort(column.key)}
-            >
-              {column.label}
-              {sort?.key === column.key ? (sort.direction === "asc" ? " ▲" : " ▼") : ""}
-            </button>
-          ))}
-        </div>
+      <div className="space-y-4">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {COLUMNS.map((column) => {
+                const active = sort?.key === column.key;
+                return (
+                  <TableHead
+                    key={column.key}
+                    aria-sort={
+                      active
+                        ? sort.direction === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
+                    className={column.numeric ? "text-right" : ""}
+                  >
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 rounded-sm text-left hover:text-foreground"
+                      onClick={() => onSort(column.key)}
+                    >
+                      {column.label}
+                      {active ? (
+                        sort.direction === "asc" ? (
+                          <ChevronUp className="size-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="size-3.5" aria-hidden="true" />
+                        )
+                      ) : (
+                        <ChevronsUpDown className="size-3.5 opacity-50" aria-hidden="true" />
+                      )}
+                    </button>
+                  </TableHead>
+                );
+              })}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {pageRows.map((row, index) => (
+              <TableRow key={index}>
+                <TableCell data-key="title" className="font-medium">
+                  {String(row.title ?? "")}
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant="outline"
+                    data-key="genre"
+                    style={{ borderColor: colorFor(String(row.genre).length) }}
+                  >
+                    {String(row.genre ?? "")}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">
+                  {row.release_year === null || row.release_year === undefined
+                    ? ""
+                    : formatYear(Number(row.release_year))}
+                </TableCell>
+                <TableCell className="text-right font-medium tabular-nums">
+                  {String(row.rating ?? "")}
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">
+                  {formatInt(Number(row.vote_count ?? 0))}
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">
+                  {String(row.rank_in_genre ?? "")}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
 
-        <div
-          className="table__body"
-          role="rowgroup"
-          ref={scrollRef}
-          style={{ height: VIEWPORT_HEIGHT, overflowY: "auto" }}
-        >
-          {virtualize ? (
-            <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
-              {virtualItems.map((item) =>
-                renderRow(pageRows[item.index], item.index, {
-                  position: "absolute",
-                  top: 0,
-                  left: 0,
-                  width: "100%",
-                  transform: `translateY(${item.start}px)`,
-                }),
-              )}
-            </div>
-          ) : (
-            pageRows.map((row, index) => renderRow(row, index))
-          )}
-        </div>
-
-        <div className="table__footer">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
           <span>
             {sorted.length} titles · page {safePage + 1} of {pages}
           </span>
-          <label>
-            Rows
-            <select
-              value={pageSize}
-              onChange={(event) => {
-                setPageSize(Number(event.target.value));
-                setPage(0);
-              }}
-            >
-              {PAGE_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="table__pager">
-            <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={safePage === 0}>
-              Prev
-            </button>
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}
-              disabled={safePage >= pages - 1}
-            >
-              Next
-            </button>
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2">
+              Rows
+              <Select
+                value={String(pageSize)}
+                onValueChange={(value) => {
+                  setPageSize(Number(value));
+                  setPage(0);
+                }}
+              >
+                <SelectTrigger size="sm" className="w-16" aria-label="Rows per page">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZES.map((size) => (
+                    <SelectItem key={size} value={String(size)}>
+                      {size}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </label>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={safePage === 0}
+              >
+                Prev
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.min(pages - 1, p + 1))}
+                disabled={safePage >= pages - 1}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         </div>
       </div>
