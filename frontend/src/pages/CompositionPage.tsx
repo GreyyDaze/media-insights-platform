@@ -15,11 +15,12 @@ export function CompositionPage({ filters, onChange }: CompositionPageProps): Re
   return (
     <>
       <PageHeader
+        eyebrow="The mix"
         title="Composition"
-        subtitle="How the catalogue is distributed across genres, budgets and release months"
+        subtitle="How releases, budgets and returns are spread across genres and months"
       />
       <FilterBar filters={filters} onChange={onChange} />
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
         <LazySection>
           <MarketSharePanel filters={filters} />
         </LazySection>

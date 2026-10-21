@@ -16,6 +16,7 @@ trust boundary: if it rejects the SQL, nothing executes.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -56,11 +57,41 @@ class AskResult:
         return len(self.rows)
 
 
+# Assumptions are user-facing, so database/statistics jargon the model may
+# still emit is rewritten in place (never dropped — the count feeds confidence).
+_VIEW_RE = re.compile(r"(?i)\b(?:the\s+)?pre[-\s‐‑‒–—]?aggregated\s+(?:mv_\w+|[\w\s]{1,40}?)\s+views?\b")
+_ANY_VIEW_RE = re.compile(r"(?i)\bmv_\w+\s+views?\b")
+_DIV_ZERO_RE = re.compile(r"(?i)/\s*NULLIF\s*\(\s*\w+\s*,\s*0\s*\)")
+_ZERO_BUDGET_RE = re.compile(r"(?i)budget or revenue of 0 means unknown \(null\)")
+_MEDIAN_ROI_RE = re.compile(r"(?i)\bmedian\s+roi\b")
+_MEDIAN_RE = re.compile(r"(?i)\bmedian\b")
+_MEAN_RE = re.compile(r"(?i)\bmean\b")
+_AGGREGATED_RE = re.compile(r"(?i)\baggregated\b")
+_EXTRA_SPACE_RE = re.compile(r"\s{2,}")
+
+
+def _plain(text: str) -> str:
+    """Rewrite technical wording in an assumption into everyday language."""
+    text = _VIEW_RE.sub("the pre-calculated data", text)
+    text = _ANY_VIEW_RE.sub("the pre-calculated data", text)
+    text = _DIV_ZERO_RE.sub("divided by the budget", text)
+    text = _ZERO_BUDGET_RE.sub("titles without a known budget are left out", text)
+    text = _MEDIAN_ROI_RE.sub("typical return", text)
+    text = _MEDIAN_RE.sub("typical", text)
+    text = _MEAN_RE.sub("average", text)
+    # Keep sentence-initial capitalization ("Aggregated..." -> "Combined...").
+    starts_sentence = bool(re.match(r"[A-Za-z]", text))
+    text = _AGGREGATED_RE.sub("combined", text)
+    if starts_sentence:
+        text = text[0].upper() + text[1:]
+    return _EXTRA_SPACE_RE.sub(" ", text).strip()
+
+
 def _merge_assumptions(semantic: list[str], generated: list[str]) -> list[str]:
     seen: set[str] = set()
     merged: list[str] = []
     for item in [*semantic, *generated]:
-        text = item.strip()
+        text = _plain(item.strip())
         if text and text not in seen:
             seen.add(text)
             merged.append(text)

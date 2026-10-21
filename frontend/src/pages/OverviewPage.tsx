@@ -22,7 +22,7 @@ export function OverviewPage({ filters, onChange }: OverviewPageProps): ReactNod
     <>
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
         <div>
-          <p className="eyebrow">Catalogue intelligence</p>
+          <p className="eyebrow">At a glance</p>
           <h1 className="mt-1.5 text-[26px] font-semibold tracking-[-0.02em]">Overview</h1>
         </div>
       </header>

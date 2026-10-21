@@ -23,18 +23,34 @@ _SYSTEM_PROMPT = (
     "translate the user's question into ONE read-only SELECT statement.\n"
     "Return ONLY a JSON object with exactly these keys:\n"
     '  "sql": string (the SELECT statement),\n'
-    '  "assumptions": array of strings (interpretations you made),\n'
+    '  "assumptions": array of strings (2-4 short notes on how you read the '
+    "question, each a full plain-English sentence for a business reader). "
+    "Example good note: 'Looked at the best return for each genre across all "
+    "years.' Example bad note (never do this): 'Used the mv_genre_roi view "
+    "and its median_roi column.' No SQL, table or view names (never write "
+    "things like mv_*), column names, database jargon, or statistical words "
+    "like median/mean — say 'typical' or 'on average' instead,\n"
     '  "chart_type": one of "line", "bar" or "table".\n'
     "No prose and no code fences. Never write to the database. Only use "
     "tables/columns from the schema. Prefer the pre-aggregated mv_* views when "
-    "they answer the question directly.\n\n"
+    "they answer the question directly. If a view or table has multiple rows "
+    "per entity (for example one row per genre and year), you MUST aggregate "
+    "with GROUP BY (and pick one value with MAX/MIN/AVG as fits) so that each "
+    "entity appears exactly once and the first column has no repeated "
+    "labels — a chart must never show the same bar label twice.\n\n"
     "SCHEMA:\n{schema}\n\n{context}"
 )
 
 _SUMMARY_PROMPT = (
-    "Summarize the query result in at most two sentences. State only what the "
-    "data shows; do not speculate or add outside knowledge. If there are no "
-    "rows, say the query returned no rows."
+    "Summarize the query result in at most two sentences for a business "
+    "reader. Use plain, everyday language. Never use statistical or "
+    "technical words such as SQL, table, query, column, aggregate, median or "
+    "quartile — if you need one, say 'typical' (for median), 'overall' or "
+    "'on average' instead. Talk about titles, genres, money and returns. ROI "
+    "values are multiples of a title's budget — write them as '23×' (or "
+    "'23 times the budget'), never as percentages. State only what the data "
+    "shows; do not speculate or add outside knowledge. If there are no rows, "
+    "say the query returned no rows."
 )
 
 

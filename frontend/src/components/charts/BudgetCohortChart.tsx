@@ -3,6 +3,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
+  LabelList,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -12,8 +14,9 @@ import {
 import { asNumber, asString, toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { budgetCohortInsight } from "@/lib/insights";
-import { formatCompact, formatRoi } from "@/lib/format";
-import { CHART_AXIS, CHART_GRID, CHART_TOOLTIP } from "@/lib/chartTheme";
+import { formatRoi } from "@/lib/format";
+import { FOCUS_COLOR } from "@/lib/palette";
+import { CHART_AXIS, CHART_GRID } from "@/lib/chartTheme";
 import { ChartCard } from "../ChartCard";
 
 interface BudgetCohortChartProps {
@@ -22,9 +25,37 @@ interface BudgetCohortChartProps {
   error?: string | null;
 }
 
-const QUARTILE_LABELS = ["Q1 · Lowest", "Q2", "Q3", "Q4 · Highest"];
+const QUARTILE_LABELS = ["Smallest", "Q2", "Q3", "Biggest"];
+const SOFT_FILL = "#c7c3f2";
 
-/** Average ROI by studio-budget quartile (bar chart). */
+interface CohortTooltipProps {
+  active?: boolean;
+  label?: string | number;
+  payload?: Array<{
+    payload?: { titles?: string; avg_roi?: number };
+    name?: string;
+    value?: number | string;
+  }>;
+}
+
+function CohortTooltip({ active, label, payload }: CohortTooltipProps) {
+  const entry = payload?.[0]?.payload;
+  if (!active || !entry) return null;
+  return (
+    <div className="min-w-[150px] rounded-xl border border-border/80 bg-popover px-3.5 py-3 shadow-[0_16px_40px_-16px_rgba(24,25,27,0.22)]">
+      <p className="text-xs font-semibold text-foreground">{label}</p>
+      <p className="mt-1.5 text-sm font-semibold tabular-nums text-primary">
+        {formatRoi(Number(entry.avg_roi ?? 0))}
+        <span className="ml-1 text-[11px] font-normal text-muted-foreground">avg ROI</span>
+      </p>
+      {entry.titles ? (
+        <p className="mt-1 text-[11px] text-muted-foreground">{entry.titles} titles</p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Average ROI by studio-budget quartile (bar chart), best cohort emphasised. */
 export function BudgetCohortChart({
   dataset,
   isLoading = false,
@@ -38,29 +69,54 @@ export function BudgetCohortChart({
       titles: asString(record.titles),
     };
   });
+  const bestRoi = data.reduce((max, row) => Math.max(max, row.avg_roi), 0);
 
   return (
     <ChartCard
       title="Budget cohorts"
-      subtitle="Average ROI by budget quartile"
+      subtitle="How average return changes with budget size"
       isLoading={isLoading}
       error={error}
       isEmpty={data.length === 0}
       insight={budgetCohortInsight(dataset)}
       askPrompt="Do lower-budget films earn a higher ROI?"
     >
-      <ResponsiveContainer width="100%" height={300}>
-        <BarChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" {...CHART_GRID} />
-          <XAxis dataKey="quartile" {...CHART_AXIS} tick={{ ...CHART_AXIS.tick, fontSize: 11 }} />
-          <YAxis {...CHART_AXIS} width={52} tickFormatter={(value) => formatCompact(Number(value))} />
-          <Tooltip
-            {...CHART_TOOLTIP}
-            formatter={(value) => formatRoi(Number(value ?? 0))}
-          />
-          <Bar dataKey="avg_roi" fill="#2563eb" radius={[4, 4, 0, 0]} />
-        </BarChart>
-      </ResponsiveContainer>
+      <div className="h-[300px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 20, right: 16, bottom: 0, left: -8 }}>
+            <CartesianGrid strokeDasharray="1 5" {...CHART_GRID} />
+            <XAxis
+              dataKey="quartile"
+              {...CHART_AXIS}
+              tick={{ ...CHART_AXIS.tick, fontSize: 11 }}
+              tickMargin={10}
+            />
+            <YAxis
+              {...CHART_AXIS}
+              width={44}
+              tickFormatter={(value) => `${value}×`}
+            />
+            <Tooltip content={<CohortTooltip />} cursor={{ fill: "rgba(24,25,27,0.03)" }} />
+            <Bar dataKey="avg_roi" radius={[6, 6, 0, 0]} maxBarSize={56}>
+              <LabelList
+                dataKey="avg_roi"
+                position="top"
+                formatter={(value: number) => formatRoi(value)}
+                style={{ fontSize: 11, fill: "#777a80", fontVariantNumeric: "tabular-nums" }}
+              />
+              {data.map((row) => (
+                <Cell
+                  key={row.quartile}
+                  fill={row.avg_roi === bestRoi ? FOCUS_COLOR : SOFT_FILL}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="mt-4 text-[11px] text-muted-foreground">
+        The strongest group is highlighted · hover a bar for details
+      </p>
     </ChartCard>
   );
 }

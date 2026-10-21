@@ -13,7 +13,7 @@ import {
 
 import type { RowValue } from "@/api/types";
 import { planChart, toChartRows } from "@/lib/askChart";
-import { colorFor } from "@/lib/palette";
+import { colorFor, FOCUS_COLOR } from "@/lib/palette";
 import { formatCompact } from "@/lib/format";
 import { CHART_AXIS, CHART_GRID, CHART_TOOLTIP } from "@/lib/chartTheme";
 import { EmptyState } from "../States";
@@ -27,6 +27,8 @@ interface ResultChartProps {
 export function ResultChart({ columns, rows }: ResultChartProps): ReactNode {
   const plan = useMemo(() => planChart(columns, rows), [columns, rows]);
   const data = useMemo(() => toChartRows(columns, rows), [columns, rows]);
+  const seriesColor = (index: number): string =>
+    plan.series.length === 1 ? FOCUS_COLOR : colorFor(index);
 
   if (plan.kind === "none") return <EmptyState label="The query returned no rows." />;
 
@@ -64,7 +66,7 @@ export function ResultChart({ columns, rows }: ResultChartProps): ReactNode {
       <ResponsiveContainer width="100%" height={280}>
         {plan.kind === "line" ? (
           <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" {...CHART_GRID} />
+            <CartesianGrid strokeDasharray="1 5" {...CHART_GRID} />
             <XAxis dataKey={plan.xKey} {...CHART_AXIS} />
             <YAxis {...CHART_AXIS} width={48} tickFormatter={(value) => formatCompact(Number(value))} />
             <Tooltip {...CHART_TOOLTIP} />
@@ -73,20 +75,27 @@ export function ResultChart({ columns, rows }: ResultChartProps): ReactNode {
                 key={key}
                 type="monotone"
                 dataKey={key}
-                stroke={colorFor(index)}
+                stroke={seriesColor(index)}
                 strokeWidth={2}
                 dot={false}
+                isAnimationActive={false}
               />
             ))}
           </LineChart>
         ) : (
           <BarChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" {...CHART_GRID} />
+            <CartesianGrid strokeDasharray="1 5" {...CHART_GRID} />
             <XAxis dataKey={plan.xKey} {...CHART_AXIS} />
             <YAxis {...CHART_AXIS} width={48} tickFormatter={(value) => formatCompact(Number(value))} />
             <Tooltip {...CHART_TOOLTIP} />
             {plan.series.map((key, index) => (
-              <Bar key={key} dataKey={key} fill={colorFor(index)} radius={[4, 4, 0, 0]} />
+              <Bar
+                key={key}
+                dataKey={key}
+                fill={seriesColor(index)}
+                radius={[4, 4, 0, 0]}
+                isAnimationActive={false}
+              />
             ))}
           </BarChart>
         )}

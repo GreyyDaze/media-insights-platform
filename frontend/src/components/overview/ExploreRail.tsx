@@ -11,21 +11,21 @@ interface ExploreLink {
 const DESTINATIONS: ExploreLink[] = [
   {
     to: "/composition",
-    kicker: "Deep dive",
+    kicker: "Explore",
     label: "Composition",
-    description: "Genre distribution, budget cohorts and release seasonality",
+    description: "How genres, budgets and release months compare",
   },
   {
     to: "/titles",
-    kicker: "Catalogue",
+    kicker: "Browse",
     label: "Titles",
-    description: "The highest-rated title in every genre, with votes and rank",
+    description: "The best-reviewed title in every genre",
   },
   {
     to: "/ask",
-    kicker: "Natural language",
+    kicker: "Ask",
     label: "Ask AI",
-    description: "Interrogate the catalogue in plain English, with cited SQL",
+    description: "Ask questions in plain English and get instant answers",
   },
 ];
 

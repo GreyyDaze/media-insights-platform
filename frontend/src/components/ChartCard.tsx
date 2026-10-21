@@ -1,8 +1,7 @@
-import { Sparkles } from "lucide-react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { Button } from "@/components/ui/button";
 import { ChartSkeleton, EmptyState, ErrorState } from "./States";
 
 interface ChartCardProps {
@@ -18,7 +17,7 @@ interface ChartCardProps {
   children: ReactNode;
 }
 
-/** Shared frame for every chart/table panel: title + loading/error/empty states. */
+/** Shared raised panel for every chart/table section, styled like the Overview explorer. */
 export function ChartCard({
   title,
   subtitle,
@@ -32,33 +31,36 @@ export function ChartCard({
   return (
     <section
       aria-label={title}
-      className="flex flex-col gap-4 rounded-xl border bg-card py-6 shadow-sm"
+      className="surface-raised flex h-full flex-col overflow-hidden rounded-2xl"
     >
-      <div className="flex items-start justify-between gap-4 px-6">
-        <div className="space-y-1">
-          <h2 className="text-sm font-semibold leading-none tracking-tight">{title}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-3 px-6 py-5 sm:px-8">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
           {subtitle ? (
-            <p className="text-xs text-muted-foreground">{subtitle}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>
           ) : null}
         </div>
         {askPrompt ? (
-          <Button asChild variant="outline" size="sm" className="shrink-0">
-            <Link to={`/ask?q=${encodeURIComponent(askPrompt)}`} title={askPrompt}>
-              <Sparkles className="size-3.5" aria-hidden="true" />
-              Ask about this
-            </Link>
-          </Button>
+          <Link
+            to={`/ask?q=${encodeURIComponent(askPrompt)}`}
+            title={askPrompt}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-primary"
+          >
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            Ask about this
+            <ArrowUpRight className="size-3" aria-hidden="true" />
+          </Link>
         ) : null}
       </div>
 
       {insight && !isLoading && !error && !isEmpty ? (
-        <p className="flex items-start gap-1.5 px-6 text-xs text-muted-foreground">
-          <Sparkles className="mt-px size-3.5 shrink-0 text-primary" aria-hidden="true" />
+        <p className="flex items-start gap-2.5 border-y border-border/70 px-6 py-3.5 text-[13px] leading-relaxed sm:px-8">
+          <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
           <span>{insight}</span>
         </p>
       ) : null}
 
-      <div className="px-6">
+      <div className="flex flex-1 flex-col px-6 py-5 sm:px-8">
         {isLoading ? (
           <ChartSkeleton />
         ) : error ? (

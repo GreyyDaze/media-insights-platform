@@ -28,10 +28,10 @@ function contextLine(overview: Overview): string {
     );
   }
   if (overview.avg_roi > 0) {
-    parts.push(`at a ${formatRoi(overview.avg_roi, overview.avg_roi >= 10 ? 1 : 2)} mean return`);
+    parts.push(`returning ${formatRoi(overview.avg_roi, overview.avg_roi >= 10 ? 1 : 2)} on average`);
   }
   if (overview.latest_release_year) {
-    parts.push(`catalogue through ${overview.latest_release_year}`);
+    parts.push(`includes releases through ${overview.latest_release_year}`);
   }
   return parts.length > 0 ? `${parts.join(" · ")}.` : "";
 }
@@ -104,19 +104,19 @@ export function OverviewHero({ overview, isLoading, error }: OverviewHeroProps) 
             <>
               <Metric
                 label="Titles"
-                hint={`In the catalogue${overview.latest_release_year ? ` · through ${overview.latest_release_year}` : ""}`}
+                hint={`Released${overview.latest_release_year ? ` through ${overview.latest_release_year}` : ""}`}
                 value={formatInt(overview.total_titles)}
                 valueClassName="text-[26px] font-semibold tracking-[-0.02em]"
               />
               <Metric
                 label="Average ROI"
-                hint={`Mean rating ${formatDecimal(overview.avg_rating, 1)} / 10`}
+                hint={`Average rating ${formatDecimal(overview.avg_rating, 1)} / 10`}
                 value={formatRoi(overview.avg_roi, overview.avg_roi >= 10 ? 1 : 2)}
                 valueClassName="text-[26px] font-semibold tracking-[-0.02em]"
               />
               <Metric
                 label="Leading genre"
-                hint={`${formatInt(overview.total_genres)} genres represented`}
+                hint={`Across ${formatInt(overview.total_genres)} genres`}
                 value={overview.top_genre}
                 valueClassName="font-display text-[30px] font-normal tracking-normal"
               />

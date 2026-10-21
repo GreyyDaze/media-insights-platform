@@ -7,8 +7,9 @@ export function AskPage(): ReactNode {
   return (
     <>
       <PageHeader
+        eyebrow="Ask anything"
         title="Ask AI"
-        subtitle="Ask a question in plain English — the generated SQL is validated before it runs"
+        subtitle="Ask a question in plain English — every answer shows how confident it is and what it assumed"
       />
       <AskAIPanel />
     </>

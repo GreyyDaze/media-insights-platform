@@ -90,8 +90,8 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           {health.isLoading
             ? "Connecting…"
             : online
-              ? `Live · v${health.data?.version}`
-              : "API unreachable"}
+              ? "Live data"
+              : "Offline"}
         </p>
       </div>
     </div>

@@ -232,7 +232,7 @@ export function GenreRoiExplorer({ dataset, isLoading, error }: GenreRoiExplorer
         <div>
           <h2 className="text-sm font-semibold tracking-tight">Genre ROI over time</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Median return by release year — select genres to compare
+            Return by year across the leading genres — select a genre to focus it
           </p>
         </div>
         <Link
@@ -302,7 +302,7 @@ export function GenreRoiExplorer({ dataset, isLoading, error }: GenreRoiExplorer
           );
         })}
         <span className="ml-auto hidden text-[11px] text-muted-foreground lg:inline">
-          mean ROI across plotted years
+          average return by year
         </span>
       </div>
 
@@ -370,7 +370,7 @@ export function GenreRoiExplorer({ dataset, isLoading, error }: GenreRoiExplorer
         <p className="text-xs leading-relaxed text-muted-foreground">
           {focusNote ?? (
             <>
-              {groups.length} genres in view · solid lines are focused, faint lines are context
+              {groups.length} genres in view · solid = selected, faded = others
             </>
           )}
         </p>

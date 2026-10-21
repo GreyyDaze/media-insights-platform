@@ -15,8 +15,9 @@ export function TitlesPage({ filters, onChange }: TitlesPageProps): ReactNode {
   return (
     <>
       <PageHeader
+        eyebrow="Browse"
         title="Titles"
-        subtitle="The highest-rated title in each genre, sortable and paginated"
+        subtitle="The best-reviewed title in every genre — sortable and filtered by the controls above"
       />
       <FilterBar filters={filters} onChange={onChange} />
       <LazySection minHeight={480}>

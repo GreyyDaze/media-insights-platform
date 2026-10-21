@@ -106,10 +106,10 @@ export function convergenceInsight(dataset?: DataSet): string | null {
   const recent = meanSpread(2000, maxYear);
   if (early === null || recent === null || early <= 0 || recent < 0) return null;
   if (recent < early * 0.6) {
-    return `Genre outcomes converged: the best-to-worst gap narrowed from ${roi(early)} on average through 1985 to ${roi(recent)} in the 2000s.`;
+    return `Genres converged: the gap between best and worst narrowed from ${roi(early)} on average through 1985 to ${roi(recent)} in the 2000s.`;
   }
   if (recent > early * 1.4) {
-    return `Genre outcomes diverged: the best-to-worst gap widened from ${roi(early)} on average through 1985 to ${roi(recent)} in the 2000s.`;
+    return `Genres diverged: the gap between best and worst widened from ${roi(early)} on average through 1985 to ${roi(recent)} in the 2000s.`;
   }
   return null;
 }
@@ -187,10 +187,10 @@ export function budgetCohortInsight(dataset?: DataSet): string | null {
   );
   const best = byQuartile[0];
   const quartile = asNumber(best.budget_quartile);
-  const label = QUARTILE_NAMES[quartile - 1] ?? `budget quartile ${quartile}`;
+  const label = QUARTILE_NAMES[quartile - 1] ?? `budget group ${quartile}`;
   return `${label[0].toUpperCase()}${label.slice(1)} earn the best average ROI (${roi(
     asNumber(best.avg_roi),
-  )}) of the four cohorts.`;
+  )}) of the four groups.`;
 }
 
 /** Top titles: the single highest-rated title currently in view. */
