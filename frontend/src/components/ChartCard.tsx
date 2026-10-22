@@ -2,7 +2,7 @@ import { ArrowUpRight, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { ChartSkeleton, EmptyState, ErrorState } from "./States";
+import { ChartSkeleton, EmptyState, ErrorState, TableSkeleton } from "./States";
 
 interface ChartCardProps {
   title: string;
@@ -10,6 +10,8 @@ interface ChartCardProps {
   isLoading?: boolean;
   error?: string | null;
   isEmpty?: boolean;
+  /** Placeholder shape while loading: chart panels or table rows. */
+  skeleton?: "chart" | "table";
   /** Plain-language takeaway rendered under the header (deterministic, no LLM). */
   insight?: string | null;
   /** Preset question that deep-links to Ask AI with this panel's context. */
@@ -24,6 +26,7 @@ export function ChartCard({
   isLoading = false,
   error = null,
   isEmpty = false,
+  skeleton = "chart",
   insight = null,
   askPrompt,
   children,
@@ -62,7 +65,7 @@ export function ChartCard({
 
       <div className="flex flex-1 flex-col px-6 py-5 sm:px-8">
         {isLoading ? (
-          <ChartSkeleton />
+          skeleton === "table" ? <TableSkeleton /> : <ChartSkeleton />
         ) : error ? (
           <ErrorState message={error} />
         ) : isEmpty ? (

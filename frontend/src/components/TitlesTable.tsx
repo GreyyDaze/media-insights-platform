@@ -73,6 +73,7 @@ export function TitlesTable({
       isLoading={isLoading}
       error={error}
       isEmpty={rows.length === 0}
+      skeleton="table"
       insight={topTitlesInsight(dataset)}
       askPrompt="Which titles have the highest ratings?"
     >

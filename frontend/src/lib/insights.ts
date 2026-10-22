@@ -198,10 +198,12 @@ export function topTitlesInsight(dataset?: DataSet): string | null {
   const rows = toRecords(dataset).filter((row) => asString(row.title));
   if (rows.length === 0) return null;
 
-  const best = [...rows].sort((a, b) => asNumber(b.rating) - asNumber(a.rating))[0];
-  const year = asNumber(best.release_year);
-  const yearLabel = year > 0 ? ` (${year})` : "";
-  return `${asString(best.title)}${yearLabel} is the highest-rated title in view at ${formatDecimal(
+  const years = rows.map((row) => asNumber(row.release_year)).filter((year) => year > 0);
+  if (years.length === 0) return null;
+  const latestYear = Math.max(...years);
+  const inLatestYear = rows.filter((row) => asNumber(row.release_year) === latestYear);
+  const best = [...inLatestYear].sort((a, b) => asNumber(b.rating) - asNumber(a.rating))[0];
+  return `In ${latestYear}, ${asString(best.title)} is the highest-rated title at ${formatDecimal(
     asNumber(best.rating),
     1,
   )}/10, with ${formatInt(asNumber(best.vote_count))} votes.`;

@@ -53,3 +53,20 @@ export function ChartSkeleton({ height = 300 }: { height?: number }): ReactNode 
     </div>
   );
 }
+
+/** Shimmer placeholder shaped like table rows, shown while a table loads. */
+export function TableSkeleton({ rows = 8 }: { rows?: number }): ReactNode {
+  return (
+    <div className="space-y-4" role="status" aria-label="Loading table">
+      {Array.from({ length: rows }, (_, index) => (
+        <div key={index} className="flex items-center gap-3">
+          <Skeleton className="h-3.5 w-[38%] rounded-md" />
+          <Skeleton className="h-3.5 w-[16%] rounded-md" />
+          <Skeleton className="h-3.5 w-[10%] rounded-md" />
+          <Skeleton className="h-3.5 w-[10%] rounded-md" />
+          <Skeleton className="ml-auto h-3.5 w-[9%] rounded-md" />
+        </div>
+      ))}
+    </div>
+  );
+}

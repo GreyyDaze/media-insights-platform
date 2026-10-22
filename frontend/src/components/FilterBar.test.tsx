@@ -40,18 +40,19 @@ describe("FilterBar", () => {
     expect(screen.getByRole("dialog", { name: /release date range/i })).toBeInTheDocument();
   });
 
-  it("lets either end of the year range be changed", async () => {
+  it("lets both ends of the year range be changed on the calendar", async () => {
     render(<Harness />);
     const rangeTrigger = () =>
       screen.getByRole("button", { name: /^release year: \d+ to \d+$/i });
+    const day = (iso: string) =>
+      document.querySelector(`[data-day="${iso}"] button`) as HTMLElement;
 
     await userEvent.click(rangeTrigger());
-    await userEvent.click(screen.getByLabelText("From year"));
-    await userEvent.click(screen.getByRole("option", { name: /^2010$/ }));
-    expect(rangeTrigger()).toHaveTextContent("2010 – 2024");
+    await userEvent.selectOptions(screen.getByLabelText("Choose the Year"), "2010");
+    await userEvent.click(day("2010-01-05"));
+    await userEvent.selectOptions(screen.getByLabelText("Choose the Year"), "2015");
+    await userEvent.click(day("2015-01-10"));
 
-    await userEvent.click(screen.getByLabelText("To year"));
-    await userEvent.click(screen.getByRole("option", { name: /^2015$/ }));
     expect(rangeTrigger()).toHaveTextContent("2010 – 2015");
   });
 

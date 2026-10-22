@@ -2,7 +2,6 @@ import { BarChart3, Menu } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
 
-import { Footer } from "@/components/Footer";
 import { Sidebar } from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
 import { AskPage } from "@/pages/AskPage";
@@ -82,8 +81,6 @@ export function App(): ReactNode {
               <Route path="/ask" element={<AskPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-
-            <Footer />
           </main>
         </div>
       </div>
