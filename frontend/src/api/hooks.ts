@@ -23,7 +23,7 @@ const STALE_TIME = 5 * 60 * 1000;
 
 export const queryKeys = {
   health: ["health"] as const,
-  overview: ["overview"] as const,
+  overview: (params: QueryParams) => ["overview", params] as const,
   genreRoi: (params: QueryParams) => ["genre-roi", params] as const,
   marketShare: (params: QueryParams) => ["market-share", params] as const,
   revenueGrowth: (params: QueryParams) => ["revenue-growth", params] as const,
@@ -40,10 +40,11 @@ export function useHealth(): UseQueryResult<HealthResponse> {
   });
 }
 
-export function useOverview(): UseQueryResult<Overview> {
+export function useOverview(filters: Filters): UseQueryResult<Overview> {
+  const params = filterParams(filters, { years: true });
   return useQuery({
-    queryKey: queryKeys.overview,
-    queryFn: () => apiGet<Overview>("/api/overview"),
+    queryKey: queryKeys.overview(params),
+    queryFn: () => apiGet<Overview>("/api/overview", params),
     staleTime: STALE_TIME,
   });
 }

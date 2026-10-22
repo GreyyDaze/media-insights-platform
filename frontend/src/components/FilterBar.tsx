@@ -53,7 +53,7 @@ export function FilterBar({ filters, onChange }: FilterBarProps): ReactNode {
         <ActiveTokens filters={filters} onChange={onChange} />
       ) : (
         <p className="text-xs text-muted-foreground">
-          Showing all titles — refine by genre or release year.
+          Showing {filters.yearFrom}–{filters.yearTo} releases — refine by genre or year.
         </p>
       )}
     </section>

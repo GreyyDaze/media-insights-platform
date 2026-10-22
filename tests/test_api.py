@@ -86,6 +86,18 @@ def test_overview(api):
     assert body["total_revenue"] > 0
 
 
+def test_overview_respects_year_and_genre_filters(api):
+    by_year = api.client.get(
+        "/api/overview", params={"year_from": 2000, "year_to": 2001}
+    ).json()
+    assert 0 < by_year["total_titles"] < 3000
+    assert by_year["latest_release_year"] <= 2001
+
+    by_genre = api.client.get("/api/overview", params={"genre": "Horror"}).json()
+    assert by_genre["total_titles"] < 3000
+    assert by_genre["top_genre"] == "Horror"
+
+
 def test_seasonal_has_twelve_months(api):
     body = api.client.get("/api/trends/seasonal").json()
     assert body["row_count"] == 12

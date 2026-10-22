@@ -9,11 +9,12 @@ export interface Filters {
 export const YEAR_MIN = 1950;
 /** Release years run through the current year; the TMDB sync keeps data fresh. */
 export const YEAR_MAX = new Date().getFullYear();
+/** Default window: the latest five release years, enough to read a trend. */
+export const DEFAULT_YEAR_FROM = YEAR_MAX - 4;
 
-/** The dashboard opens on the current release year; widen it via the picker. */
 export const DEFAULT_FILTERS: Filters = {
   genres: [],
-  yearFrom: YEAR_MAX,
+  yearFrom: DEFAULT_YEAR_FROM,
   yearTo: YEAR_MAX,
 };
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   activeFilterCount,
   DEFAULT_FILTERS,
+  DEFAULT_YEAR_FROM,
   resetFilters,
   setYearRange,
   toggleGenre,
@@ -57,7 +58,7 @@ describe("filtersFromParams", () => {
     const params = new URLSearchParams("genre=Drama&genre=Drama&genre=Nope&year_from=abc");
     expect(filtersFromParams(params)).toEqual({
       genres: ["Drama"],
-      yearFrom: YEAR_MAX,
+      yearFrom: DEFAULT_YEAR_FROM,
       yearTo: YEAR_MAX,
     });
   });

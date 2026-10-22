@@ -63,8 +63,24 @@ def _view_response(
 
 
 @router.get("/overview", response_model=OverviewResponse)
-def overview(request: Request, engine: Engine = Depends(get_engine)) -> OverviewResponse:
-    data, _ = _cached(request, {}, lambda: get_overview(engine))
+def overview(
+    request: Request,
+    genre: list[str] | None = Query(default=None),
+    year_from: int | None = Query(default=None, ge=1900, le=2100),
+    year_to: int | None = Query(default=None, ge=1900, le=2100),
+    engine: Engine = Depends(get_engine),
+) -> OverviewResponse:
+    params = {"genre": sorted(genre) if genre else None, "year_from": year_from, "year_to": year_to}
+    data, _ = _cached(
+        request,
+        params,
+        lambda: get_overview(
+            engine,
+            year_from=year_from,
+            year_to=year_to,
+            genres=sorted(genre) if genre else None,
+        ),
+    )
     return OverviewResponse(**data)
 
 

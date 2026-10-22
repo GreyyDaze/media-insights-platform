@@ -15,7 +15,7 @@ interface OverviewPageProps {
 }
 
 export function OverviewPage({ filters, onChange }: OverviewPageProps): ReactNode {
-  const overview = useOverview();
+  const overview = useOverview(filters);
   const genreRoi = useGenreRoi(filters);
 
   return (
