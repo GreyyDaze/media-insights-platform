@@ -14,9 +14,7 @@ interface DateRangeFilterProps {
   onChange: (from: number, to: number) => void;
 }
 
-type Range = { from: Date; to?: Date };
-
-/** Release-year range picker: click a start year, then an end year. */
+/** Release-year range picker with an independent calendar for each end. */
 export function DateRangeFilter({
   from,
   to,
@@ -25,22 +23,9 @@ export function DateRangeFilter({
   onChange,
 }: DateRangeFilterProps): ReactNode {
   const [open, setOpen] = useState(false);
-  const [pendingStart, setPendingStart] = useState<Date | null>(null);
-
-  // While a new range is being drawn, show only its start so the existing
-  // range doesn't swallow the second click.
-  const selected: Range = pendingStart
-    ? { from: pendingStart }
-    : { from: new Date(from, 0, 1), to: new Date(to, 11, 31) };
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        setPendingStart(null);
-      }}
-    >
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -56,32 +41,53 @@ export function DateRangeFilter({
           <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-3" align="start" aria-label="Filter by release date range">
-        <DayPicker
-          mode="range"
-          selected={selected}
-          resetOnSelect
-          onSelect={(next) => {
-            if (!next?.from) {
-              setPendingStart(null);
-              return;
-            }
-            if (!next.to) {
-              setPendingStart(next.from);
-              return;
-            }
-            setPendingStart(null);
-            const start = next.from.getFullYear();
-            const end = next.to.getFullYear();
-            onChange(Math.min(start, end), Math.max(start, end));
-          }}
-          numberOfMonths={1}
-          captionLayout="dropdown"
-          startMonth={new Date(min, 0, 1)}
-          endMonth={new Date(max, 11, 31)}
-          defaultMonth={new Date(from, 0, 1)}
-          weekStartsOn={1}
-        />
+      <PopoverContent
+        className="max-h-[calc(100vh-2rem)] w-auto overflow-y-auto p-3"
+        align="start"
+        aria-label="Filter by release date range"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div role="group" aria-label="Start year">
+            <p className="mb-1 px-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              From
+            </p>
+            <DayPicker
+              mode="single"
+              selected={new Date(from, 0, 1)}
+              onSelect={(date) => {
+                if (!date) return;
+                const year = date.getFullYear();
+                onChange(year, Math.max(year, to));
+              }}
+              numberOfMonths={1}
+              captionLayout="dropdown"
+              startMonth={new Date(min, 0, 1)}
+              endMonth={new Date(max, 11, 31)}
+              defaultMonth={new Date(from, 0, 1)}
+              weekStartsOn={1}
+            />
+          </div>
+          <div role="group" aria-label="End year">
+            <p className="mb-1 px-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              To
+            </p>
+            <DayPicker
+              mode="single"
+              selected={new Date(to, 0, 1)}
+              onSelect={(date) => {
+                if (!date) return;
+                const year = date.getFullYear();
+                onChange(Math.min(year, from), year);
+              }}
+              numberOfMonths={1}
+              captionLayout="dropdown"
+              startMonth={new Date(min, 0, 1)}
+              endMonth={new Date(max, 11, 31)}
+              defaultMonth={new Date(to, 0, 1)}
+              weekStartsOn={1}
+            />
+          </div>
+        </div>
       </PopoverContent>
     </Popover>
   );

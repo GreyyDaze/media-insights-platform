@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -44,16 +44,24 @@ describe("FilterBar", () => {
     render(<Harness />);
     const rangeTrigger = () =>
       screen.getByRole("button", { name: /^release year: \d+ to \d+$/i });
-    const day = (iso: string) =>
-      document.querySelector(`[data-day="${iso}"] button`) as HTMLElement;
+    const day = (scope: HTMLElement, iso: string) =>
+      scope.querySelector(`[data-day="${iso}"] button`) as HTMLElement;
 
     await userEvent.click(rangeTrigger());
-    await userEvent.selectOptions(screen.getByLabelText("Choose the Year"), "2010");
-    await userEvent.click(day("2010-01-05"));
-    await userEvent.selectOptions(screen.getByLabelText("Choose the Year"), "2015");
-    await userEvent.click(day("2015-01-10"));
+    const start = screen.getByRole("group", { name: "Start year" });
+    const end = screen.getByRole("group", { name: "End year" });
 
+    await userEvent.selectOptions(within(start).getByLabelText("Choose the Year"), "2010");
+    await userEvent.click(day(start, "2010-01-05"));
+    expect(rangeTrigger()).toHaveTextContent(`2010 – ${YEAR_MAX}`);
+
+    await userEvent.selectOptions(within(end).getByLabelText("Choose the Year"), "2015");
+    await userEvent.click(day(end, "2015-01-10"));
     expect(rangeTrigger()).toHaveTextContent("2010 – 2015");
+
+    await userEvent.selectOptions(within(start).getByLabelText("Choose the Year"), "2014");
+    await userEvent.click(day(start, "2014-01-05"));
+    expect(rangeTrigger()).toHaveTextContent("2014 – 2015");
   });
 
   it("shows removable tokens and clears everything", async () => {
