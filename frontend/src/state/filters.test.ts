@@ -57,7 +57,7 @@ describe("filtersFromParams", () => {
     const params = new URLSearchParams("genre=Drama&genre=Drama&genre=Nope&year_from=abc");
     expect(filtersFromParams(params)).toEqual({
       genres: ["Drama"],
-      yearFrom: YEAR_MIN,
+      yearFrom: YEAR_MAX,
       yearTo: YEAR_MAX,
     });
   });

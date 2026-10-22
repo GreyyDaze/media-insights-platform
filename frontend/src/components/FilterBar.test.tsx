@@ -34,7 +34,7 @@ describe("FilterBar", () => {
     render(<Harness />);
 
     const trigger = screen.getByRole("button", { name: /release year/i });
-    expect(trigger).toHaveTextContent(`1950 – ${YEAR_MAX}`);
+    expect(trigger).toHaveTextContent(`${YEAR_MAX} – ${YEAR_MAX}`);
 
     await userEvent.click(trigger);
     expect(screen.getByRole("dialog", { name: /release date range/i })).toBeInTheDocument();

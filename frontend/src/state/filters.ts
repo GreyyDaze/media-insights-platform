@@ -10,9 +10,10 @@ export const YEAR_MIN = 1950;
 /** Release years run through the current year; the TMDB sync keeps data fresh. */
 export const YEAR_MAX = new Date().getFullYear();
 
+/** The dashboard opens on the current release year; widen it via the picker. */
 export const DEFAULT_FILTERS: Filters = {
   genres: [],
-  yearFrom: YEAR_MIN,
+  yearFrom: YEAR_MAX,
   yearTo: YEAR_MAX,
 };
 
@@ -75,8 +76,12 @@ export function filtersFromParams(params: URLSearchParams): Filters {
   const to = parseYear(params.get("year_to"));
   const years =
     from === null && to === null
-      ? { yearFrom: YEAR_MIN, yearTo: YEAR_MAX }
-      : setYearRange(DEFAULT_FILTERS, from ?? YEAR_MIN, to ?? YEAR_MAX);
+      ? { yearFrom: DEFAULT_FILTERS.yearFrom, yearTo: DEFAULT_FILTERS.yearTo }
+      : setYearRange(
+          DEFAULT_FILTERS,
+          from ?? DEFAULT_FILTERS.yearFrom,
+          to ?? DEFAULT_FILTERS.yearFrom,
+        );
 
   return { ...DEFAULT_FILTERS, ...years, genres };
 }
@@ -91,14 +96,15 @@ export function withFilters(params: URLSearchParams, filters: Filters): URLSearc
   next.delete("year_from");
   next.delete("year_to");
   for (const genre of filters.genres) next.append("genre", genre);
-  if (filters.yearFrom !== YEAR_MIN) next.set("year_from", String(filters.yearFrom));
-  if (filters.yearTo !== YEAR_MAX) next.set("year_to", String(filters.yearTo));
+  if (filters.yearFrom !== DEFAULT_FILTERS.yearFrom) next.set("year_from", String(filters.yearFrom));
+  if (filters.yearTo !== DEFAULT_FILTERS.yearTo) next.set("year_to", String(filters.yearTo));
   return next;
 }
 
 /** Number of filters that differ from the defaults (drives the "Reset" badge). */
 export function activeFilterCount(filters: Filters): number {
   let count = filters.genres.length;
-  if (filters.yearFrom !== YEAR_MIN || filters.yearTo !== YEAR_MAX) count += 1;
+  if (filters.yearFrom !== DEFAULT_FILTERS.yearFrom || filters.yearTo !== DEFAULT_FILTERS.yearTo)
+    count += 1;
   return count;
 }

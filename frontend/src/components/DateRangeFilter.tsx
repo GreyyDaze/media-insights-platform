@@ -59,10 +59,10 @@ export function DateRangeFilter({
                 const year = date.getFullYear();
                 onChange(year, Math.max(year, to));
               }}
-              disabled={{ after: new Date(to, 11, 31) }}
+              disabled={{ before: new Date(min, 0, 1), after: new Date(to, 11, 31) }}
               numberOfMonths={1}
               captionLayout="dropdown"
-              startMonth={new Date(min, 0, 1)}
+              startMonth={new Date(min - 10, 0, 1)}
               endMonth={new Date(max, 11, 31)}
               defaultMonth={new Date(from, 0, 1)}
               weekStartsOn={1}
@@ -83,7 +83,7 @@ export function DateRangeFilter({
               disabled={{ before: new Date(from, 0, 1) }}
               numberOfMonths={1}
               captionLayout="dropdown"
-              startMonth={new Date(min, 0, 1)}
+              startMonth={new Date(min - 10, 0, 1)}
               endMonth={new Date(max, 11, 31)}
               defaultMonth={new Date(to, 0, 1)}
               weekStartsOn={1}
