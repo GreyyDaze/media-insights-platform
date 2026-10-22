@@ -7,7 +7,8 @@ export interface Filters {
 }
 
 export const YEAR_MIN = 1950;
-export const YEAR_MAX = 2024;
+/** Release years run through the current year; the TMDB sync keeps data fresh. */
+export const YEAR_MAX = new Date().getFullYear();
 
 export const DEFAULT_FILTERS: Filters = {
   genres: [],

@@ -1,6 +1,12 @@
 -- mv_top_titles  |  endpoint: /api/top-items/titles
--- Technique: CTE + HAVING (genre must have enough rated titles) + two window ranks
--- (ROW_NUMBER within genre, RANK overall). Balances rating against volume.
+-- Technique: Bayesian weighted rating (IMDb-style) to stop low-volume titles
+-- from topping the charts, plus CTE + HAVING (genre must be well populated)
+-- and two window ranks (ROW_NUMBER within genre, RANK overall).
+--
+-- weighted = v/(v+m) * rating + m/(v+m) * mean_rating
+-- where m = 1000 votes of prior weight. A 9.1 on 475 votes lands around 6.9,
+-- behind an 8.5 on 25,000 votes, which is how a credible "best title" list
+-- should behave.
 
 DROP MATERIALIZED VIEW IF EXISTS mv_top_titles CASCADE;
 
@@ -19,28 +25,40 @@ WITH eligible AS (
     WHERE t.vote_count >= 100
       AND t.rating IS NOT NULL
 ),
+prior AS (
+    SELECT avg(rating) AS mean_rating FROM eligible
+),
 well_populated_genres AS (
     SELECT genre
     FROM eligible
     GROUP BY genre
     HAVING count(*) >= 20
+),
+scored AS (
+    SELECT
+        e.*,
+        (e.vote_count::numeric / (e.vote_count + 1000)) * e.rating
+            + (1000::numeric / (e.vote_count + 1000)) * p.mean_rating AS weighted_rating
+    FROM eligible e
+    CROSS JOIN prior p
 )
 SELECT
-    e.genre,
-    e.title_id,
-    e.title,
-    e.release_year,
-    e.rating,
-    e.vote_count,
+    s.genre,
+    s.title_id,
+    s.title,
+    s.release_year,
+    s.rating,
+    s.vote_count,
+    round(s.weighted_rating, 2) AS weighted_rating,
     row_number() OVER (
-        PARTITION BY e.genre ORDER BY e.rating DESC, e.vote_count DESC
+        PARTITION BY s.genre ORDER BY s.weighted_rating DESC, s.vote_count DESC
     ) AS rank_in_genre,
     rank() OVER (
-        ORDER BY e.rating DESC, e.vote_count DESC
+        ORDER BY s.weighted_rating DESC, s.vote_count DESC
     ) AS global_rank
-FROM eligible e
-JOIN well_populated_genres w ON w.genre = e.genre
-ORDER BY e.rating DESC, e.vote_count DESC
+FROM scored s
+JOIN well_populated_genres w ON w.genre = s.genre
+ORDER BY s.weighted_rating DESC, s.vote_count DESC
 LIMIT 1000;
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_mv_top_titles ON mv_top_titles (genre, title_id);

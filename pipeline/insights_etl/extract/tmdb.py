@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import httpx
@@ -138,6 +139,52 @@ class TmdbClient:
     def movie(self, movie_id: int) -> dict:
         return self._get(f"/movie/{movie_id}")
 
+    def discover_movie_ids(
+        self,
+        start: date,
+        end: date,
+        *,
+        min_vote_count: int = 50,
+        max_pages: int = 500,
+    ) -> list[int]:
+        """Return ids of movies released in ``[start, end]`` with enough votes.
+
+        The change feed only covers recent edits, so historical gaps (e.g. the
+        years missing from a bulk dump) are filled via ``/discover/movie``,
+        scoped to one release window at a time.
+        """
+        ids: list[int] = []
+        page = 1
+        while True:
+            payload = self._get(
+                "/discover/movie",
+                {
+                    "primary_release_date.gte": start.isoformat(),
+                    "primary_release_date.lte": end.isoformat(),
+                    "vote_count.gte": min_vote_count,
+                    "include_adult": "false",
+                    "sort_by": "primary_release_date.asc",
+                    "page": page,
+                },
+            )
+            for item in payload.get("results", []):
+                movie_id = item.get("id")
+                if movie_id is not None:
+                    ids.append(int(movie_id))
+            total_pages = int(payload.get("total_pages", 1) or 1)
+            if page >= min(total_pages, max_pages):
+                break
+            page += 1
+        unique = list(dict.fromkeys(ids))
+        log.info(
+            "TMDB discover: %d movies released %s..%s (votes >= %d)",
+            len(unique),
+            start,
+            end,
+            min_vote_count,
+        )
+        return unique
+
     def credits(self, movie_id: int) -> dict:
         return self._get(f"/movie/{movie_id}/credits")
 
@@ -173,23 +220,34 @@ class TmdbSyncExtractor:
 
     name = "tmdb"
 
-    def __init__(self, client: TmdbClient) -> None:
+    def __init__(self, client: TmdbClient, *, max_workers: int = 1) -> None:
         self.client = client
+        self.max_workers = max_workers
 
-    def extract(self, movie_ids: Iterable[int]) -> RawData:
+    def _fetch(self, movie_id: int) -> tuple[dict | None, dict]:
+        details = self.client.movie(movie_id)
+        row = _movie_row(details)
+        if row is None:
+            return None, {}
+        return row, self.client.credits(movie_id)
+
+    def extract(self, movie_ids: Iterable[int], *, workers: int | None = None) -> RawData:
         movie_rows: list[dict] = []
         credit_rows: list[dict] = []
 
         ids: Sequence[int] = list(dict.fromkeys(int(i) for i in movie_ids))
-        for movie_id in ids:
-            details = self.client.movie(movie_id)
-            row = _movie_row(details)
+        limit = workers or self.max_workers
+        if limit > 1:
+            with ThreadPoolExecutor(max_workers=limit) as pool:
+                results = list(pool.map(self._fetch, ids))
+        else:
+            results = [self._fetch(movie_id) for movie_id in ids]
+
+        for movie_id, (row, credits) in zip(ids, results, strict=True):
             if row is None:
                 log.warning("Skipping movie %s: no id in API response", movie_id)
                 continue
             movie_rows.append(row)
-
-            credits = self.client.credits(movie_id)
             credit_rows.append(
                 {
                     "movie_id": int(movie_id),

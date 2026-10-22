@@ -11,6 +11,7 @@ from datetime import date, timedelta
 import httpx
 import pandas as pd
 import pytest
+from insights_etl.backfill import collect_ids
 from insights_etl.extract.tmdb import TmdbClient, TmdbSyncExtractor
 from insights_etl.sync import _windows
 from insights_etl.transform import normalize
@@ -62,6 +63,12 @@ def _handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(200, json={"page": 1, "total_pages": 2,
                                             "results": [{"id": 11}, {"id": 11}]})
         return httpx.Response(200, json={"page": 2, "total_pages": 2, "results": [{"id": 22}]})
+    if path == "/3/discover/movie":
+        page = int(request.url.params.get("page", 1))
+        if page == 1:
+            return httpx.Response(200, json={"page": 1, "total_pages": 2,
+                                            "results": [{"id": 11}, {"id": 22}]})
+        return httpx.Response(200, json={"page": 2, "total_pages": 2, "results": [{"id": 22}]})
     if path.startswith("/3/movie/") and path.endswith("/credits"):
         movie_id = int(path.split("/")[3])
         return httpx.Response(200, json=_CREDITS[movie_id])
@@ -86,6 +93,16 @@ def test_changed_movie_ids_paginates_and_dedupes(client):
 
 def test_movie_missing_returns_empty(client):
     assert client.movie(999) == {}
+
+
+def test_discover_movie_ids_paginates_and_dedupes(client):
+    ids = client.discover_movie_ids(date(2019, 1, 1), date(2019, 12, 31), min_vote_count=50)
+    assert ids == [11, 22]
+
+
+def test_collect_ids_dedupes_across_years(client):
+    ids = collect_ids(client, 2018, 2019, min_vote_count=50)
+    assert ids == [11, 22]
 
 
 def test_extractor_maps_zero_budget_and_revenue_to_null(client):

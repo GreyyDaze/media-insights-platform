@@ -6,6 +6,7 @@ Usage:
     python -m insights_etl mv                  # build analytical materialized views
     python -m insights_etl refresh             # refresh materialized views
     python -m insights_etl sync                # incremental TMDB API pull
+    python -m insights_etl backfill --from-year 2017   # fill historical gaps
     python -m insights_etl explain             # EXPLAIN ANALYZE each view
 """
 
@@ -22,6 +23,7 @@ from .analytics import (
     create_materialized_views,
     refresh_materialized_views,
 )
+from .backfill import backfill
 from .config import LoadTarget, Settings, SourceKind, get_settings
 from .extract import build_extractor
 from .extract.base import RawData
@@ -139,6 +141,26 @@ def cmd_sync(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backfill(args: argparse.Namespace) -> int:
+    settings = get_settings()
+    configure_logging(settings.log_level, settings.log_format)
+    report = backfill(
+        settings,
+        start_year=args.from_year,
+        end_year=args.to_year,
+        min_vote_count=args.min_vote_count,
+        batch_size=args.batch_size,
+    )
+    print("\n=== backfill =============================================")
+    print(f"  years                 : {report.start_year} .. {report.end_year}")
+    print(f"  discovered titles     : {report.discovered:,}")
+    for table in ("genres", "titles", "title_genres", "credits"):
+        if table in report.counts:
+            print(f"  {table:<21} : {report.counts[table]:>10,}")
+    print("=========================================================\n")
+    return 0
+
+
 def cmd_mv(args: argparse.Namespace) -> int:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_format)
@@ -216,6 +238,39 @@ def build_parser() -> argparse.ArgumentParser:
         help="Sync these specific TMDB ids instead of the change feed (repeatable).",
     )
     sync_parser.set_defaults(func=cmd_sync)
+
+    backfill_parser = sub.add_parser(
+        "backfill", help="Fill historical gaps via TMDB /discover (release years)."
+    )
+    backfill_parser.add_argument(
+        "--from-year",
+        dest="from_year",
+        type=int,
+        required=True,
+        help="First release year to pull.",
+    )
+    backfill_parser.add_argument(
+        "--to-year",
+        dest="to_year",
+        type=int,
+        default=None,
+        help="Last release year to pull (default: current year).",
+    )
+    backfill_parser.add_argument(
+        "--min-vote-count",
+        dest="min_vote_count",
+        type=int,
+        default=50,
+        help="Only pull titles with at least this many votes (default: 50).",
+    )
+    backfill_parser.add_argument(
+        "--batch-size",
+        dest="batch_size",
+        type=int,
+        default=200,
+        help="Titles per upsert batch (default: 200).",
+    )
+    backfill_parser.set_defaults(func=cmd_backfill)
 
     refresh = sub.add_parser("refresh", help="Refresh the analytical materialized views.")
     refresh.add_argument(

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_FILTERS, toggleGenre, type Filters } from "@/state/filters";
+import { DEFAULT_FILTERS, toggleGenre, YEAR_MAX, type Filters } from "@/state/filters";
 import { FilterBar } from "./FilterBar";
 
 function Harness(): React.ReactNode {
@@ -34,7 +34,7 @@ describe("FilterBar", () => {
     render(<Harness />);
 
     const trigger = screen.getByRole("button", { name: /release year/i });
-    expect(trigger).toHaveTextContent("1950 – 2024");
+    expect(trigger).toHaveTextContent(`1950 – ${YEAR_MAX}`);
 
     await userEvent.click(trigger);
     expect(screen.getByRole("dialog", { name: /release date range/i })).toBeInTheDocument();

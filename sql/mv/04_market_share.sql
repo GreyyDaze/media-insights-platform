@@ -1,6 +1,9 @@
 -- mv_market_share  |  endpoint: /api/trends/market-share
 -- Technique: window aggregate SUM() OVER (PARTITION BY year) to compute each
 -- genre's share of total releases within a year, without a self-join.
+--
+-- Years with fewer than 20 releases are excluded: a 1-5 title year produces
+-- 100% spikes that are sampling noise, not market structure.
 
 DROP MATERIALIZED VIEW IF EXISTS mv_market_share CASCADE;
 
@@ -15,14 +18,24 @@ WITH yearly_genre AS (
     JOIN genres g        ON g.genre_id = tg.genre_id
     WHERE t.release_year IS NOT NULL
     GROUP BY t.release_year, g.name
+),
+shares AS (
+    SELECT
+        year,
+        genre,
+        releases,
+        sum(releases) OVER (PARTITION BY year) AS total_releases,
+        round(releases::numeric / sum(releases) OVER (PARTITION BY year) * 100, 2)
+            AS market_share_pct
+    FROM yearly_genre
 )
 SELECT
     year,
     genre,
     releases,
-    sum(releases) OVER (PARTITION BY year) AS total_releases,
-    round(releases::numeric / sum(releases) OVER (PARTITION BY year) * 100, 2)
-        AS market_share_pct
-FROM yearly_genre;
+    total_releases,
+    market_share_pct
+FROM shares
+WHERE total_releases >= 20;
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_mv_market_share ON mv_market_share (year, genre);

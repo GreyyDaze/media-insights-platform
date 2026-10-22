@@ -160,6 +160,7 @@ def upsert_postgres(
     settings: Settings,
     affected_title_ids: Iterable[int],
     ddl_path: Path | None = None,
+    engine: Engine | None = None,
 ) -> dict[str, int]:
     """Merge the given titles into the warehouse. Returns row counts per table.
 
@@ -169,10 +170,12 @@ def upsert_postgres(
     title's cast, genres or rating history changed.
 
     Only rows for ``affected_title_ids`` are written, so callers may pass a
-    frame covering more titles than they intend to change.
+    frame covering more titles than they intend to change. Pass ``engine`` to
+    reuse a connection plus an already-applied schema (batch loaders).
     """
-    engine = create_engine(settings.database_url, future=True)
-    apply_schema(engine, ddl_path)
+    if engine is None:
+        engine = create_engine(settings.database_url, future=True)
+        apply_schema(engine, ddl_path)
 
     affected = sorted({int(t) for t in affected_title_ids})
     counts: dict[str, int] = {table: 0 for table in _LOAD_ORDER}

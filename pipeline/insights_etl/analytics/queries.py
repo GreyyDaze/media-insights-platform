@@ -60,11 +60,11 @@ VIEWS: tuple[ViewSpec, ...] = (
         name="mv_top_titles",
         file="03_top_titles.sql",
         endpoint="/api/top-items/titles",
-        technique="CTE + HAVING + ROW_NUMBER/RANK windows",
+        technique="Bayesian weighted rating + CTE + HAVING + ROW_NUMBER/RANK windows",
         description="Top rated titles above a vote threshold, ranked per genre and overall.",
         columns=(
             "genre", "title_id", "title", "release_year",
-            "rating", "vote_count", "rank_in_genre", "global_rank",
+            "rating", "vote_count", "weighted_rating", "rank_in_genre", "global_rank",
         ),
         filter_columns=("genre", "release_year"),
         order_by="global_rank",
