@@ -263,9 +263,6 @@ export function AskAIPanel(): ReactNode {
             <ArrowUp className="size-4" aria-hidden="true" />
           </button>
         </div>
-        <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          Answers are read-only — nothing can be changed in your data
-        </p>
       </form>
     </section>
   );

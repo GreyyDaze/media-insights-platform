@@ -30,7 +30,7 @@ describe("FilterBar", () => {
     expect(screen.queryByLabelText("Comedy")).not.toBeInTheDocument();
   });
 
-  it("opens the release-year range calendar", async () => {
+  it("opens the release-year range picker", async () => {
     render(<Harness />);
 
     const trigger = screen.getByRole("button", { name: /release year/i });
@@ -38,6 +38,21 @@ describe("FilterBar", () => {
 
     await userEvent.click(trigger);
     expect(screen.getByRole("dialog", { name: /release date range/i })).toBeInTheDocument();
+  });
+
+  it("lets either end of the year range be changed", async () => {
+    render(<Harness />);
+    const rangeTrigger = () =>
+      screen.getByRole("button", { name: /^release year: \d+ to \d+$/i });
+
+    await userEvent.click(rangeTrigger());
+    await userEvent.click(screen.getByLabelText("From year"));
+    await userEvent.click(screen.getByRole("option", { name: /^2010$/ }));
+    expect(rangeTrigger()).toHaveTextContent("2010 – 2024");
+
+    await userEvent.click(screen.getByLabelText("To year"));
+    await userEvent.click(screen.getByRole("option", { name: /^2015$/ }));
+    expect(rangeTrigger()).toHaveTextContent("2010 – 2015");
   });
 
   it("shows removable tokens and clears everything", async () => {
