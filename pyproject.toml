@@ -7,7 +7,7 @@ name = "insights-etl"
 version = "0.1.0"
 description = "ETL pipeline: media catalog data -> BigQuery + PostgreSQL for the Media Insights Platform"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15"
 dependencies = [
     "pandas>=2.2",
     "pyarrow>=16",
