@@ -26,7 +26,18 @@ interface ResultChartProps {
 /** Chooses a chart (or table) from the result's shape. */
 export function ResultChart({ columns, rows }: ResultChartProps): ReactNode {
   const plan = useMemo(() => planChart(columns, rows), [columns, rows]);
-  const data = useMemo(() => toChartRows(columns, rows), [columns, rows]);
+  const data = useMemo(() => {
+    const records = toChartRows(columns, rows);
+    const key = plan.xKey;
+    if (!key || records.length < 2) return records;
+    // Chronological x (years/months/…) so the line always ends at the latest period.
+    const numeric = records.every((record) => {
+      const value = record[key];
+      return value !== null && value !== undefined && Number.isFinite(Number(value));
+    });
+    if (!numeric) return records;
+    return [...records].sort((a, b) => Number(a[key]) - Number(b[key]));
+  }, [columns, rows, plan.xKey]);
   const seriesColor = (index: number): string =>
     plan.series.length === 1 ? FOCUS_COLOR : colorFor(index);
 

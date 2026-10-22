@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronDown, Database, Sparkles } from "lucide-react";
+import { ArrowUp, ChevronDown, Database, Loader2, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -6,7 +6,7 @@ import { useAsk } from "@/api/hooks";
 import type { AskResponse } from "@/api/types";
 import { errorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
-import { ErrorState, LoadingState } from "../States";
+import { ErrorState } from "../States";
 import { AssumptionsList } from "./AssumptionsList";
 import { ConfidenceBadge } from "./ConfidenceBadge";
 import { ResultChart } from "./ResultChart";
@@ -195,7 +195,14 @@ export function AskAIPanel(): ReactNode {
               ) : (
                 <div key={message.id} className="max-w-[92%] space-y-5">
                   {message.pending ? (
-                    <LoadingState label="Thinking…" />
+                    <div
+                      className="flex items-center gap-2 py-1 text-sm text-muted-foreground"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                      Thinking…
+                    </div>
                   ) : message.error ? (
                     <ErrorState message={message.error} />
                   ) : message.result ? (

@@ -3,7 +3,7 @@ import { asNumber, asString, type Row } from "@/api/transform";
 export interface SeriesData {
   /** Rows shaped for Recharts, e.g. `{ x: 1995, Action: 3.2, Drama: 1.8 }`. */
   data: Array<Record<string, string | number>>;
-  /** Selected group names, ordered by overall magnitude (largest first). */
+  /** Selected group names, ordered by their value in the latest X (largest first). */
   groups: string[];
 }
 
@@ -17,7 +17,9 @@ interface PivotOptions {
 
 /**
  * Pivot long-form records into one row per X value with a column per group.
- * Only the `maxGroups` highest-valued groups are kept so charts stay readable.
+ * Only the `maxGroups` highest-valued groups are kept so charts stay readable;
+ * the kept groups are ordered by their value in the latest X so legends,
+ * stacks and chips always lead with the most recent year's standings.
  */
 export function pivotSeries(records: Row[], options: PivotOptions): SeriesData {
   const { xKey, groupKey, valueKey, maxGroups = 6, xIsNumeric = true } = options;
@@ -47,5 +49,17 @@ export function pivotSeries(records: Row[], options: PivotOptions): SeriesData {
   const data = [...byX.values()].sort((a, b) =>
     xIsNumeric ? Number(a.x) - Number(b.x) : String(a.x).localeCompare(String(b.x)),
   );
+
+  // Order the kept groups by their value in the latest X (ties by overall size).
+  const latest = data.length > 0 ? data[data.length - 1] : undefined;
+  const valueAtLatest = (group: string): number => {
+    const value = latest?.[group];
+    return typeof value === "number" ? value : Number.NEGATIVE_INFINITY;
+  };
+  groups.sort((a, b) => {
+    const diff = valueAtLatest(b) - valueAtLatest(a);
+    return diff !== 0 ? diff : (totals.get(b) ?? 0) - (totals.get(a) ?? 0);
+  });
+
   return { data, groups };
 }

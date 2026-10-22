@@ -18,7 +18,7 @@ describe("pivotSeries", () => {
       groupKey: "genre",
       valueKey: "median_roi",
     });
-    expect(groups[0]).toBe("Comedy"); // highest total magnitude first
+    expect(groups[0]).toBe("Comedy"); // latest-year (2001) leader first
     expect(data).toHaveLength(2);
     expect(data[0]).toMatchObject({ x: 2000, Comedy: 5 });
     expect(data[0].Drama).toBe(1);

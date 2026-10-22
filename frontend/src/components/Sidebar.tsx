@@ -2,7 +2,6 @@ import { BarChart3, LayoutGrid, ListChecks, Sparkles } from "lucide-react";
 import type { ComponentType } from "react";
 import { NavLink } from "react-router-dom";
 
-import { useHealth } from "@/api/hooks";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -25,9 +24,6 @@ interface SidebarProps {
 
 /** Primary navigation rail. */
 export function Sidebar({ onNavigate }: SidebarProps) {
-  const health = useHealth();
-  const online = health.data?.status === "ok";
-
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <div className="flex items-center gap-2.5 px-2 pt-1 pb-2">
@@ -77,23 +73,6 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           </NavLink>
         ))}
       </nav>
-
-      <div className="mt-auto border-t border-border/70 px-2 pt-3.5">
-        <p className="flex items-center gap-1.5 text-[11px] tracking-tight text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-1.5 rounded-full",
-              health.isLoading ? "bg-border" : online ? "bg-emerald-500" : "bg-red-400",
-            )}
-          />
-          {health.isLoading
-            ? "Connecting…"
-            : online
-              ? "Live data"
-              : "Offline"}
-        </p>
-      </div>
     </div>
   );
 }

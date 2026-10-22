@@ -40,10 +40,12 @@ function bodyRows(container: HTMLElement): string[] {
 }
 
 describe("TitlesTable", () => {
-  it("renders rows sorted by rank by default", () => {
+  it("renders rows sorted by latest year by default", () => {
     const { container } = renderTable(dataset);
     expect(screen.getByText("Top titles")).toBeInTheDocument();
-    expect(bodyRows(container)).toEqual(["Bravo", "Alpha", "Charlie"]);
+    expect(bodyRows(container)).toEqual(["Charlie", "Bravo", "Alpha"]);
+    const header = screen.getByRole("columnheader", { name: /year/i });
+    expect(header).toHaveAttribute("aria-sort", "descending");
   });
 
   it("re-sorts when a column header is clicked", async () => {

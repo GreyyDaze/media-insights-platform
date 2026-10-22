@@ -48,7 +48,7 @@ export function TitlesTable({
   isLoading = false,
   error = null,
 }: TitlesTableProps): ReactNode {
-  const [sort, setSort] = useState<SortState | null>({ key: "rank_in_genre", direction: "asc" });
+  const [sort, setSort] = useState<SortState | null>({ key: "release_year", direction: "desc" });
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
