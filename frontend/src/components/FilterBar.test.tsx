@@ -62,6 +62,10 @@ describe("FilterBar", () => {
     await userEvent.selectOptions(within(start).getByLabelText("Choose the Year"), "2014");
     await userEvent.click(day(start, "2014-01-05"));
     expect(rangeTrigger()).toHaveTextContent("2014 – 2015");
+
+    await userEvent.selectOptions(within(end).getByLabelText("Choose the Year"), "2013");
+    const disabledDay = end.querySelector('[data-day="2013-01-05"] button') as HTMLElement;
+    expect(disabledDay).toBeDisabled();
   });
 
   it("shows removable tokens and clears everything", async () => {

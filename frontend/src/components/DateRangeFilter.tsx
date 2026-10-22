@@ -59,6 +59,7 @@ export function DateRangeFilter({
                 const year = date.getFullYear();
                 onChange(year, Math.max(year, to));
               }}
+              disabled={{ after: new Date(to, 11, 31) }}
               numberOfMonths={1}
               captionLayout="dropdown"
               startMonth={new Date(min, 0, 1)}
@@ -79,6 +80,7 @@ export function DateRangeFilter({
                 const year = date.getFullYear();
                 onChange(Math.min(year, from), year);
               }}
+              disabled={{ before: new Date(from, 0, 1) }}
               numberOfMonths={1}
               captionLayout="dropdown"
               startMonth={new Date(min, 0, 1)}
