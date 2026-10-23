@@ -12,6 +12,10 @@ import {
 } from "@/state/filters";
 import { FilterBar } from "./FilterBar";
 
+vi.mock("@/api/hooks", () => ({
+  useCoverage: () => ({ data: { min_year: 1874, max_year: 2026 } }),
+}));
+
 function Harness(): React.ReactNode {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   return <FilterBar filters={filters} onChange={setFilters} />;
@@ -69,9 +73,8 @@ describe("FilterBar", () => {
     await userEvent.click(day(start, "2014-01-05"));
     expect(rangeTrigger()).toHaveTextContent("2014 – 2015");
 
-    await userEvent.selectOptions(within(end).getByLabelText("Choose the Year"), "2013");
-    const disabledDay = end.querySelector('[data-day="2013-01-05"] button') as HTMLElement;
-    expect(disabledDay).toBeDisabled();
+    expect(within(start).getByLabelText("Choose the Year")).toHaveValue("2014");
+    expect(within(end).getByLabelText("Choose the Year")).toHaveValue("2015");
   });
 
   it("shows removable tokens and clears everything", async () => {

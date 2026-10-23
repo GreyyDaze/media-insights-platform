@@ -13,8 +13,8 @@ from sqlalchemy import Engine
 
 from ..cache import cache_key
 from ..deps import get_engine
-from ..schemas import DataSet, OverviewResponse
-from ..services import get_overview, get_view
+from ..schemas import CoverageResponse, DataSet, OverviewResponse
+from ..services import get_coverage, get_overview, get_view
 
 router = APIRouter(tags=["analytics"])
 
@@ -60,6 +60,12 @@ def _view_response(
         ),
     )
     return DataSet(**data, cached=cached)
+
+
+@router.get("/coverage", response_model=CoverageResponse)
+def coverage(request: Request, engine: Engine = Depends(get_engine)) -> CoverageResponse:
+    data, _ = _cached(request, {}, lambda: get_coverage(engine))
+    return CoverageResponse(**data)
 
 
 @router.get("/overview", response_model=OverviewResponse)

@@ -83,3 +83,19 @@ def get_view(
         engine, name, filters=filters, ranges=ranges, limit=limit, order_by=order_by
     )
     return _dataset(frame)
+
+
+def get_coverage(engine: Engine) -> dict[str, Any]:
+    """Earliest and latest release years actually present in the warehouse."""
+    with engine.connect() as conn:
+        row = (
+            conn.execute(
+                text(
+                    "SELECT min(release_year) AS min_year, max(release_year) AS max_year "
+                    "FROM titles WHERE release_year > 0"
+                )
+            )
+            .mappings()
+            .one()
+        )
+    return {key: _jsonable(value) for key, value in row.items()}

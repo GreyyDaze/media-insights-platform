@@ -2,7 +2,7 @@ import { useMutation, useQuery, type UseMutationResult, type UseQueryResult } fr
 
 import type { Filters } from "@/state/filters";
 import { apiGet, apiPost, type QueryParams } from "./client";
-import type { AskResponse, DataSet, HealthResponse, Overview } from "./types";
+import type { AskResponse, Coverage, DataSet, HealthResponse, Overview } from "./types";
 
 interface QueryOptions {
   /** Gate fetching (e.g. until a lazy section scrolls into view). */
@@ -23,6 +23,7 @@ const STALE_TIME = 5 * 60 * 1000;
 
 export const queryKeys = {
   health: ["health"] as const,
+  coverage: ["coverage"] as const,
   overview: (params: QueryParams) => ["overview", params] as const,
   genreRoi: (params: QueryParams) => ["genre-roi", params] as const,
   marketShare: (params: QueryParams) => ["market-share", params] as const,
@@ -36,6 +37,14 @@ export function useHealth(): UseQueryResult<HealthResponse> {
   return useQuery({
     queryKey: queryKeys.health,
     queryFn: () => apiGet<HealthResponse>("/api/health"),
+    staleTime: STALE_TIME,
+  });
+}
+
+export function useCoverage(): UseQueryResult<Coverage> {
+  return useQuery({
+    queryKey: queryKeys.coverage,
+    queryFn: () => apiGet<Coverage>("/api/coverage"),
     staleTime: STALE_TIME,
   });
 }

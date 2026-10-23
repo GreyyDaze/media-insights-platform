@@ -21,6 +21,11 @@ export interface Overview {
   latest_release_year: number | null;
 }
 
+export interface Coverage {
+  min_year: number;
+  max_year: number;
+}
+
 export interface HealthResponse {
   status: string;
   version: string;

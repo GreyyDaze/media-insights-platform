@@ -33,6 +33,11 @@ class OverviewResponse(BaseModel):
     latest_release_year: int | None = None
 
 
+class CoverageResponse(BaseModel):
+    min_year: int
+    max_year: int
+
+
 class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
 

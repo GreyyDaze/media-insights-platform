@@ -1,6 +1,7 @@
 import { ChevronDown, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { useCoverage } from "@/api/hooks";
 import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,6 +26,9 @@ interface FilterBarProps {
 /** Shared filter toolbar: a genre multiselect, a year range, and removable tokens. */
 export function FilterBar({ filters, onChange }: FilterBarProps): ReactNode {
   const activeCount = activeFilterCount(filters);
+  const coverage = useCoverage();
+  // The floor follows the warehouse; the ceiling is the current release year.
+  const floor = coverage.data?.min_year ?? YEAR_MIN;
 
   return (
     <section aria-label="Filters" className="flex flex-col gap-2.5">
@@ -33,9 +37,9 @@ export function FilterBar({ filters, onChange }: FilterBarProps): ReactNode {
         <DateRangeFilter
           from={filters.yearFrom}
           to={filters.yearTo}
-          min={YEAR_MIN}
+          min={floor}
           max={YEAR_MAX}
-          onChange={(from, to) => onChange(setYearRange(filters, from, to))}
+          onChange={(from, to) => onChange(setYearRange(filters, from, to, floor, YEAR_MAX))}
         />
         <Button
           type="button"

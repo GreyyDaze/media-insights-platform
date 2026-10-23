@@ -98,6 +98,12 @@ def test_overview_respects_year_and_genre_filters(api):
     assert by_genre["top_genre"] == "Horror"
 
 
+def test_coverage_reports_data_years(api):
+    body = api.client.get("/api/coverage").json()
+    assert body["min_year"] >= 1800
+    assert body["max_year"] >= 2000
+
+
 def test_seasonal_has_twelve_months(api):
     body = api.client.get("/api/trends/seasonal").json()
     assert body["row_count"] == 12

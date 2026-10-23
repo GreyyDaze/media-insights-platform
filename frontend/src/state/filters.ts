@@ -48,9 +48,15 @@ export function toggleGenre(filters: Filters, genre: string): Filters {
   return { ...filters, genres: selected };
 }
 
-export function setYearRange(filters: Filters, from: number, to: number): Filters {
+export function setYearRange(
+  filters: Filters,
+  from: number,
+  to: number,
+  min: number = YEAR_MIN,
+  max: number = YEAR_MAX,
+): Filters {
   const clamped = (value: number) =>
-    Math.min(YEAR_MAX, Math.max(YEAR_MIN, Number.isFinite(value) ? value : YEAR_MIN));
+    Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
   const low = Math.min(clamped(from), clamped(to));
   const high = Math.max(clamped(from), clamped(to));
   return { ...filters, yearFrom: low, yearTo: high };

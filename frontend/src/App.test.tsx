@@ -3,11 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DataSet, Overview } from "@/api/types";
+import type { Coverage, DataSet, Overview } from "@/api/types";
 import { App } from "./App";
 
 const hooks = vi.hoisted(() => ({
   useOverview: vi.fn(),
+  useCoverage: vi.fn(),
   useGenreRoi: vi.fn(),
   useMarketShare: vi.fn(),
   useSeasonal: vi.fn(),
@@ -33,7 +34,11 @@ function dataset(columns: string[], rows: DataSet["rows"]): DataSet {
   return { columns, rows, row_count: rows.length };
 }
 
-const resolved = (data: DataSet | Overview) => ({ data, isLoading: false, error: null });
+const resolved = (data: DataSet | Overview | Coverage) => ({
+  data,
+  isLoading: false,
+  error: null,
+});
 
 function renderAt(path: string) {
   return render(
@@ -47,6 +52,7 @@ describe("App", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     hooks.useOverview.mockReturnValue(resolved(overview));
+    hooks.useCoverage.mockReturnValue(resolved({ min_year: 1874, max_year: 2026 }));
     hooks.useHealth.mockReturnValue({
       data: { status: "ok", version: "0.1.0", database: true, cache: "redis" },
       isLoading: false,
