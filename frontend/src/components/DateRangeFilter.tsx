@@ -6,6 +6,16 @@ import "react-day-picker/style.css";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+// The year dropdown scrolls a few years past the data on both sides so users
+// can see what is unavailable. Both bounds move with the clock: the ceiling is
+// derived from the current year, so a new year appears without code changes.
+const NAV_FLOOR = new Date(1900, 0, 1);
+const NAV_YEARS_AHEAD = 5;
+
+function navCeiling(currentYear: number): Date {
+  return new Date(currentYear + NAV_YEARS_AHEAD, 11, 31);
+}
+
 interface DateRangeFilterProps {
   from: number;
   to: number;
@@ -62,8 +72,8 @@ export function DateRangeFilter({
               disabled={{ before: new Date(min, 0, 1), after: new Date(to, 11, 31) }}
               numberOfMonths={1}
               captionLayout="dropdown"
-              startMonth={new Date(min - 10, 0, 1)}
-              endMonth={new Date(max, 11, 31)}
+              startMonth={NAV_FLOOR}
+              endMonth={navCeiling(max)}
               defaultMonth={new Date(from, 0, 1)}
               weekStartsOn={1}
             />
@@ -80,11 +90,14 @@ export function DateRangeFilter({
                 const year = date.getFullYear();
                 onChange(Math.min(year, from), year);
               }}
-              disabled={{ before: new Date(from, 0, 1) }}
+              disabled={{
+                before: new Date(from, 0, 1),
+                after: new Date(max, 11, 31),
+              }}
               numberOfMonths={1}
               captionLayout="dropdown"
-              startMonth={new Date(min - 10, 0, 1)}
-              endMonth={new Date(max, 11, 31)}
+              startMonth={NAV_FLOOR}
+              endMonth={navCeiling(max)}
               defaultMonth={new Date(to, 0, 1)}
               weekStartsOn={1}
             />
