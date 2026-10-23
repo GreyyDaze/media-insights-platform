@@ -21,7 +21,8 @@ SELECT
     (SELECT count(*) FROM filtered)                                      AS total_titles,
     (SELECT count(DISTINCT g.name) FROM title_genres tg
         JOIN genres g ON g.genre_id = tg.genre_id
-        WHERE tg.title_id IN (SELECT title_id FROM filtered))            AS total_genres,
+        WHERE tg.title_id IN (SELECT title_id FROM filtered)
+        {genre_clause})                                                   AS total_genres,
     (SELECT coalesce(sum(revenue), 0) FROM filtered)                     AS total_revenue,
     (SELECT round(avg(rating)::numeric, 3) FROM filtered
         WHERE rating IS NOT NULL)                                        AS avg_rating,
@@ -32,6 +33,7 @@ SELECT
     (SELECT g.name FROM title_genres tg
         JOIN genres g ON g.genre_id = tg.genre_id
         JOIN filtered f ON f.title_id = tg.title_id
+        WHERE TRUE {genre_clause}
         GROUP BY g.name ORDER BY count(*) DESC LIMIT 1)                  AS top_genre,
     (SELECT max(release_year) FROM filtered)                             AS latest_release_year
 """
@@ -66,8 +68,12 @@ def get_overview(
         )
         params["genres"] = genres
     where = " AND ".join(clauses) if clauses else "TRUE"
+    # Genre totals and the leading genre only consider selected genres, so a
+    # Drama-tagged title that matches on Comedy does not vote for Drama.
+    genre_clause = "AND g.name = ANY(:genres)" if genres else ""
+    sql = _OVERVIEW_SQL.format(where=where, genre_clause=genre_clause)
     with engine.connect() as conn:
-        row = conn.execute(text(_OVERVIEW_SQL.format(where=where)), params).mappings().one()
+        row = conn.execute(text(sql), params).mappings().one()
     return {key: _jsonable(value) for key, value in row.items()}
 
 

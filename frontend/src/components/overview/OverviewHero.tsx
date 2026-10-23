@@ -116,7 +116,11 @@ export function OverviewHero({ overview, isLoading, error }: OverviewHeroProps) 
               />
               <Metric
                 label="Leading genre"
-                hint={`Across ${formatInt(overview.total_genres)} genres`}
+                hint={
+                  overview.total_genres === 1
+                    ? "Across 1 genre"
+                    : `Across ${formatInt(overview.total_genres)} genres`
+                }
                 value={overview.top_genre}
                 valueClassName="font-display text-[30px] font-normal tracking-normal"
               />
