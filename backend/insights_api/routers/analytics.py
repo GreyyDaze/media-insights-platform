@@ -72,8 +72,8 @@ def coverage(request: Request, engine: Engine = Depends(get_engine)) -> Coverage
 def overview(
     request: Request,
     genre: list[str] | None = Query(default=None),
-    year_from: int | None = Query(default=None, ge=1900, le=2100),
-    year_to: int | None = Query(default=None, ge=1900, le=2100),
+    year_from: int | None = Query(default=None, ge=1800, le=2100),
+    year_to: int | None = Query(default=None, ge=1800, le=2100),
     engine: Engine = Depends(get_engine),
 ) -> OverviewResponse:
     params = {"genre": sorted(genre) if genre else None, "year_from": year_from, "year_to": year_to}
@@ -104,8 +104,8 @@ def franchise_vs_standalone(request: Request, engine: Engine = Depends(get_engin
 def genre_roi(
     request: Request,
     genre: list[str] | None = Query(default=None, description="Repeat for multiple genres"),
-    year_from: int | None = Query(default=None, ge=1900, le=2100),
-    year_to: int | None = Query(default=None, ge=1900, le=2100),
+    year_from: int | None = Query(default=None, ge=1800, le=2100),
+    year_to: int | None = Query(default=None, ge=1800, le=2100),
     limit: int | None = Query(default=None, ge=1, le=1000),
     engine: Engine = Depends(get_engine),
 ) -> DataSet:
@@ -135,8 +135,8 @@ def revenue_growth(
 def market_share(
     request: Request,
     genre: list[str] | None = Query(default=None),
-    year_from: int | None = Query(default=None, ge=1900, le=2100),
-    year_to: int | None = Query(default=None, ge=1900, le=2100),
+    year_from: int | None = Query(default=None, ge=1800, le=2100),
+    year_to: int | None = Query(default=None, ge=1800, le=2100),
     engine: Engine = Depends(get_engine),
 ) -> DataSet:
     return _view_response(
@@ -161,8 +161,8 @@ def seasonal(
 def top_titles(
     request: Request,
     genre: list[str] | None = Query(default=None),
-    year_from: int | None = Query(default=None, ge=1900, le=2100),
-    year_to: int | None = Query(default=None, ge=1900, le=2100),
+    year_from: int | None = Query(default=None, ge=1800, le=2100),
+    year_to: int | None = Query(default=None, ge=1800, le=2100),
     limit: int | None = Query(default=100, ge=1, le=500),
     engine: Engine = Depends(get_engine),
 ) -> DataSet:
