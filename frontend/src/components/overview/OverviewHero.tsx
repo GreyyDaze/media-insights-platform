@@ -2,6 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Overview } from "@/api/types";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatCurrencyCompact,
   formatDecimal,
@@ -14,10 +15,6 @@ interface OverviewHeroProps {
   overview?: Overview;
   isLoading: boolean;
   error?: string | null;
-}
-
-function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded bg-muted", className)} aria-hidden="true" />;
 }
 
 function isCurrentYear(year: number): boolean {
@@ -62,9 +59,11 @@ interface MetricProps {
 function Metric({ label, hint, value, valueClassName }: MetricProps) {
   return (
     <div className="flex flex-col gap-1.5 px-6 py-5 transition-colors duration-200 hover:bg-border/20 sm:px-8">
-      <p className="eyebrow tracking-[0.12em]!">{label}</p>
-      <p className={cn("leading-none tabular-nums", valueClassName)}>{value}</p>
-      <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
+      <dt className="eyebrow tracking-[0.12em]!">{label}</dt>
+      <dd className="m-0 flex flex-col gap-1.5">
+        <p className={cn("leading-none tabular-nums", valueClassName)}>{value}</p>
+        <p className="text-xs leading-snug text-muted-foreground">{hint}</p>
+      </dd>
     </div>
   );
 }

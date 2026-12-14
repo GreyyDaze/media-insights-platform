@@ -75,7 +75,7 @@ function AssistantAnswer({ result }: { result: AskResponse }): ReactNode {
   );
 }
 
-function EmptyState({ onPick }: { onPick: (question: string) => void }): ReactNode {
+function StarterQuestions({ onPick }: { onPick: (question: string) => void }): ReactNode {
   return (
     <div className="mx-auto flex h-full w-full max-w-[720px] flex-col items-center justify-center px-2 text-center">
       <Sparkles className="size-5 text-primary" aria-hidden="true" />
@@ -182,7 +182,7 @@ export function AskAIPanel(): ReactNode {
         aria-label="Conversation"
       >
         {messages.length === 0 ? (
-          <EmptyState onPick={setQuestion} />
+          <StarterQuestions onPick={setQuestion} />
         ) : (
           <div className="mx-auto w-full max-w-[720px] space-y-8 px-1 py-2">
             {messages.map((message) =>

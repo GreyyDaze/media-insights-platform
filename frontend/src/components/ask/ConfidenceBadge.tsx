@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { Confidence } from "@/api/types";
 import { cn } from "@/lib/utils";
 
 interface ConfidenceMeta {
@@ -7,7 +8,7 @@ interface ConfidenceMeta {
   className: string;
 }
 
-const LEVELS: Record<string, ConfidenceMeta> = {
+const LEVELS: Record<Confidence, ConfidenceMeta> = {
   high: {
     label: "High",
     className: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -22,14 +23,9 @@ const LEVELS: Record<string, ConfidenceMeta> = {
   },
 };
 
-const FALLBACK: ConfidenceMeta = {
-  label: "Low",
-  className: "border-red-200 bg-red-50 text-red-700",
-};
-
 /** Colour-coded trust signal for an AI answer. */
-export function ConfidenceBadge({ confidence }: { confidence: string }): ReactNode {
-  const meta = LEVELS[confidence.toLowerCase()] ?? FALLBACK;
+export function ConfidenceBadge({ confidence }: { confidence: Confidence }): ReactNode {
+  const meta = LEVELS[confidence] ?? LEVELS.low;
   return (
     <span
       role="status"

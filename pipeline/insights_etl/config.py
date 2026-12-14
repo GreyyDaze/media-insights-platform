@@ -90,8 +90,6 @@ class Settings(BaseSettings):
 
     # --- Postgres -----------------------------------------------------------
     database_url: str = "postgresql+psycopg2://insights:insights@localhost:5432/insights"
-    pg_load_mode: str = "copy"
-    pg_chunk_size: int = Field(default=50_000, ge=1)
 
     # --- BigQuery -----------------------------------------------------------
     gcp_project: str | None = None

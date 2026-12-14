@@ -11,7 +11,7 @@ import type { DataSet } from "@/api/types";
 import { monthLabel } from "./dates";
 import { formatDecimal, formatInt, formatPercent, formatRoi } from "./format";
 
-function groupedMean(
+export function groupedMean(
   rows: Row[],
   key: string,
   valueKey: string,
@@ -20,8 +20,11 @@ function groupedMean(
   for (const row of rows) {
     const name = asString(row[key]);
     if (!name) continue;
+    const raw = row[valueKey];
+    // Missing values must not count as a real 0 in the mean.
+    if (raw === null || raw === undefined) continue;
     const entry = totals.get(name) ?? { sum: 0, count: 0 };
-    entry.sum += asNumber(row[valueKey]);
+    entry.sum += asNumber(raw);
     entry.count += 1;
     totals.set(name, entry);
   }

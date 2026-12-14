@@ -105,7 +105,11 @@ def _build_context(question: str, retriever: Retriever | None, k: int) -> tuple[
     if semantic.render():
         parts.append(semantic.render())
     if retriever is not None:
-        docs = retriever.retrieve(question, k=k)
+        try:
+            docs = retriever.retrieve(question, k=k)
+        except Exception as exc:  # retrieval is an enhancement, not a gate
+            log.warning("Retrieval failed, continuing without it: %s", exc)
+            docs = []
         rendered = render_context(docs)
         if rendered:
             parts.append(rendered)

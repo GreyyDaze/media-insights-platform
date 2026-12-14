@@ -21,7 +21,9 @@ htmlcov/
 *.pem
 *.json
 !sql/ddl/*.json
+!sql/mv/*.json
 !frontend/*.json
+!frontend/src/**/*.json
 
 # ---- Data (never commit raw or generated data) ----
 data/raw/*

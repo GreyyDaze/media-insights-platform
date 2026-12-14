@@ -50,9 +50,14 @@ async function parse<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function apiGet<T>(path: string, params?: QueryParams): Promise<T> {
+export async function apiGet<T>(
+  path: string,
+  params?: QueryParams,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(buildUrl(path, params), {
     headers: { Accept: "application/json" },
+    signal,
   });
   return parse<T>(response);
 }

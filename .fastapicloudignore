@@ -8,3 +8,7 @@ data
 frontend
 dist
 .env
+.DS_Store
+.github
+docs
+tests

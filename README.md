@@ -202,8 +202,9 @@ curl -X POST localhost:8000/api/ask \
   -d '{"question":"which genres have the best roi"}'
 ```
 
-Without an LLM key the assistant falls back to a deterministic rule-based
-generator; set `OPENAI_API_KEY` (and `OPENAI_BASE_URL`) to use a hosted model.
+Without an LLM key the Ask panel cannot answer (the API needs `OPENAI_API_KEY`);
+the analytics dashboard itself runs without one. Set `OPENAI_API_KEY` (and
+`OPENAI_BASE_URL` for an OpenAI-compatible provider such as Groq) to enable Ask.
 
 ## Dashboard (frontend)
 

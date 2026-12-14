@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from insights_etl.logging_setup import configure_logging
 from sqlalchemy import Engine
+from sqlalchemy.engine import make_url
 
 from . import __version__
 from .bigquery import BigQueryExecutor, build_bigquery_executor
@@ -21,6 +22,15 @@ from .errors import register_exception_handlers
 from .ratelimit import RateLimiter, build_rate_limiter
 from .routers import analytics, ask, health
 from .services.nl2sql import Retriever, SqlGenerator, Summarizer, build_client, build_retriever
+
+
+def _safe_database_label(database_url: str) -> str:
+    """Host/database only -- never log credentials (a URL may have no '@')."""
+    try:
+        url = make_url(database_url)
+    except Exception:
+        return "configured"
+    return f"{url.host}/{url.database}" if url.host else (url.database or "configured")
 
 log = logging.getLogger("insights_api")
 
@@ -85,7 +95,7 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
 
         log.info(
             "API ready (database=%s, bigquery=%s)",
-            rt.settings.database_url.split("@")[-1],
+            _safe_database_label(rt.settings.database_url),
             rt.settings.bigquery_project or "disabled",
         )
         yield

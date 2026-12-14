@@ -1,20 +1,6 @@
-import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
-
-export function LoadingState({ label = "Loading…" }: { label?: string }): ReactNode {
-  return (
-    <div
-      className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
-      role="status"
-      aria-live="polite"
-    >
-      <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-      {label}
-    </div>
-  );
-}
 
 export function ErrorState({ message }: { message: string }): ReactNode {
   return (
@@ -29,11 +15,12 @@ export function ErrorState({ message }: { message: string }): ReactNode {
 
 export function EmptyState({
   label = "No data for the selected filters. Try a wider year range or fewer genres.",
-}: { label?: string }): ReactNode {
+  hint = "Adjust the filters above and try again.",
+}: { label?: string; hint?: string }): ReactNode {
   return (
     <div className="flex flex-col items-center justify-center gap-1 py-10 text-center">
       <p className="text-sm font-medium">{label}</p>
-      <p className="text-xs text-muted-foreground">Adjust the filters above and try again.</p>
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

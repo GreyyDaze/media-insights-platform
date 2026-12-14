@@ -1,5 +1,8 @@
 name: API — build & smoke
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]

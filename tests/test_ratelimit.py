@@ -44,12 +44,14 @@ def test_limits_are_per_identity():
     assert limiter.check("b").allowed is True
 
 
-def test_fails_open_when_redis_is_unreachable():
+def test_falls_back_to_in_process_limit_when_redis_is_unreachable():
     limiter = RedisRateLimiter(BrokenRedis(), limit=1)
-    assert limiter.check("1.2.3.4").allowed is True
+    assert limiter.check("fallback-a").allowed is True
+    assert limiter.check("fallback-a").allowed is False
 
 
-def test_client_identity_prefers_first_forwarded_hop():
-    assert client_identity({"x-forwarded-for": "9.9.9.9, 10.0.0.1"}, "127.0.0.1") == "9.9.9.9"
+def test_client_identity_uses_last_forwarded_hop():
+    # The first hop is client-supplied and spoofable; the last is the proxy's.
+    assert client_identity({"x-forwarded-for": "9.9.9.9, 10.0.0.1"}, "127.0.0.1") == "10.0.0.1"
     assert client_identity({}, "127.0.0.1") == "127.0.0.1"
     assert client_identity({"x-forwarded-for": "  "}, None) == "unknown"

@@ -14,6 +14,38 @@ interface DateRangeFilterProps {
   onChange: (from: number, to: number) => void;
 }
 
+interface YearPickerProps {
+  label: string;
+  selected: number;
+  min: number;
+  max: number;
+  onPick: (year: number) => void;
+}
+
+/** One calendar for one end of the range. */
+function YearPicker({ label, selected, min, max, onPick }: YearPickerProps): ReactNode {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="mb-1 px-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </p>
+      <DayPicker
+        mode="single"
+        selected={new Date(selected, 0, 1)}
+        onSelect={(date) => {
+          if (date) onPick(date.getFullYear());
+        }}
+        numberOfMonths={1}
+        captionLayout="dropdown"
+        startMonth={new Date(min, 0, 1)}
+        endMonth={new Date(max, 11, 31)}
+        defaultMonth={new Date(selected, 0, 1)}
+        weekStartsOn={1}
+      />
+    </div>
+  );
+}
+
 /** Release-year range picker with an independent calendar for each end. */
 export function DateRangeFilter({
   from,
@@ -47,46 +79,21 @@ export function DateRangeFilter({
         aria-label="Filter by release date range"
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <div role="group" aria-label="Start year">
-            <p className="mb-1 px-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              From
-            </p>
-            <DayPicker
-              mode="single"
-              selected={new Date(from, 0, 1)}
-              onSelect={(date) => {
-                if (!date) return;
-                const year = date.getFullYear();
-                onChange(year, Math.max(year, to));
-              }}
-              numberOfMonths={1}
-              captionLayout="dropdown"
-              startMonth={new Date(min, 0, 1)}
-              endMonth={new Date(max, 11, 31)}
-              defaultMonth={new Date(from, 0, 1)}
-              weekStartsOn={1}
-            />
-          </div>
-          <div role="group" aria-label="End year">
-            <p className="mb-1 px-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              To
-            </p>
-            <DayPicker
-              mode="single"
-              selected={new Date(to, 0, 1)}
-              onSelect={(date) => {
-                if (!date) return;
-                const year = date.getFullYear();
-                onChange(Math.min(year, from), year);
-              }}
-              numberOfMonths={1}
-              captionLayout="dropdown"
-              startMonth={new Date(min, 0, 1)}
-              endMonth={new Date(max, 11, 31)}
-              defaultMonth={new Date(to, 0, 1)}
-              weekStartsOn={1}
-            />
-          </div>
+          <YearPicker
+            label="Start year"
+            selected={from}
+            min={min}
+            max={max}
+            // Clamp to the other end instead of dragging it along.
+            onPick={(year) => onChange(Math.min(year, to), to)}
+          />
+          <YearPicker
+            label="End year"
+            selected={to}
+            min={min}
+            max={max}
+            onPick={(year) => onChange(from, Math.max(year, from))}
+          />
         </div>
       </PopoverContent>
     </Popover>

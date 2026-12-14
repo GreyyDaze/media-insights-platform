@@ -3,7 +3,7 @@ VENV := .venv
 BIN := $(VENV)/bin
 LOCAL_DATABASE_URL ?= postgresql+psycopg2://insights:insights@localhost:5432/insights
 
-.PHONY: help setup deps-gcp deps-kaggle db-up db-down load-data load-data-local load-data-synthetic sync mv refresh explain api frontend frontend-test frontend-build test lint clean
+.PHONY: help setup deps-gcp deps-kaggle db-up db-down load-data load-data-local load-data-synthetic sync mv refresh explain api frontend frontend-test frontend-build test lint check clean
 
 help:
 	@echo "Targets:"
@@ -25,9 +25,11 @@ help:
 	@echo "  frontend-build        Type-check and build the dashboard"
 	@echo "  test                  Run the backend test suite"
 	@echo "  lint                  Run ruff"
+	@echo "  check                 Run everything CI runs (lint, tests, frontend)"
 	@echo "  clean                 Remove caches and built artifacts"
 
 setup:
+	@test -f .env || cp .env.example .env
 	$(PY) -m venv $(VENV)
 	$(BIN)/python -m pip install --upgrade pip
 	$(BIN)/python -m pip install -e ".[dev]"
@@ -83,6 +85,9 @@ test:
 lint:
 	$(BIN)/python -m ruff check pipeline backend tests
 
+# Everything CI runs, locally.
+check: lint test frontend-test frontend-build
+
 clean:
-	rm -rf $(VENV) .pytest_cache .ruff_cache build dist
+	rm -rf $(VENV) .pytest_cache .ruff_cache build dist insights_etl.egg-info frontend/dist
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +

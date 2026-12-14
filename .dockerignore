@@ -7,3 +7,8 @@ __pycache__
 data
 notebooks
 .env
+.DS_Store
+.fastapicloud
+frontend
+docs
+tests

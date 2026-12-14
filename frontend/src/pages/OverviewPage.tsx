@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
-import { useGenreRoi, useOverview } from "@/api/hooks";
 import { FilterBar } from "@/components/FilterBar";
 import { LazySection } from "@/components/LazySection";
 import { ExploreRail } from "@/components/overview/ExploreRail";
-import { GenreRoiExplorer } from "@/components/overview/GenreRoiExplorer";
 import { OverviewHero } from "@/components/overview/OverviewHero";
+import { GenreRoiPanel } from "@/components/panels";
+import { useOverview } from "@/api/hooks";
 import { errorMessage } from "@/lib/error";
 import type { Filters } from "@/state/filters";
 
@@ -16,7 +16,6 @@ interface OverviewPageProps {
 
 export function OverviewPage({ filters, onChange }: OverviewPageProps): ReactNode {
   const overview = useOverview(filters);
-  const genreRoi = useGenreRoi(filters);
 
   return (
     <>
@@ -33,11 +32,7 @@ export function OverviewPage({ filters, onChange }: OverviewPageProps): ReactNod
         error={errorMessage(overview.error)}
       />
       <LazySection minHeight={340}>
-        <GenreRoiExplorer
-          dataset={genreRoi.data}
-          isLoading={genreRoi.isLoading}
-          error={errorMessage(genreRoi.error)}
-        />
+        <GenreRoiPanel filters={filters} />
       </LazySection>
       <ExploreRail />
     </>

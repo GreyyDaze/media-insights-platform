@@ -41,7 +41,8 @@ export function ResultChart({ columns, rows }: ResultChartProps): ReactNode {
   const seriesColor = (index: number): string =>
     plan.series.length === 1 ? FOCUS_COLOR : colorFor(index);
 
-  if (plan.kind === "none") return <EmptyState label="The query returned no rows." />;
+  if (plan.kind === "none")
+    return <EmptyState label="The query returned no rows." hint="Try asking a different question." />;
 
   if (plan.kind === "table") {
     return (

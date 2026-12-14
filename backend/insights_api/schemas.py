@@ -36,8 +36,8 @@ class OverviewResponse(BaseModel):
 
 
 class CoverageResponse(BaseModel):
-    min_year: int
-    max_year: int
+    min_year: int | None = None
+    max_year: int | None = None
 
 
 class AskRequest(BaseModel):

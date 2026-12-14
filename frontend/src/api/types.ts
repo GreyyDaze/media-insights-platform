@@ -24,8 +24,8 @@ export interface Overview {
 }
 
 export interface Coverage {
-  min_year: number;
-  max_year: number;
+  min_year: number | null;
+  max_year: number | null;
 }
 
 export interface HealthResponse {
@@ -45,11 +45,11 @@ export interface AskResponse {
   rows: RowValue[][];
   row_count: number;
   summary: string;
-  confidence: Confidence | string;
+  confidence: Confidence;
   assumptions: string[];
   warnings: string[];
   rejected: boolean;
   reason: string | null;
   /** Which data source answered: `postgres` (serving) or `bigquery` (warehouse). */
-  source: string;
+  source: "postgres" | "bigquery";
 }

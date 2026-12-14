@@ -75,6 +75,39 @@ def test_reasonable_limit_is_left_alone():
     assert result.warnings == []
 
 
+@pytest.mark.parametrize(
+    ("sql", "fragment"),
+    [
+        # Table-valued functions bypass the table allow-list if skipped.
+        ("SELECT * FROM pg_read_file('/etc/passwd')", "Table-valued function"),
+        ('SELECT * FROM EXTERNAL_QUERY("us.conn", "SELECT 1")', "Table-valued function"),
+        ("SELECT * FROM generate_series(1, 1000000)", "Table-valued function"),
+        # Side-effecting / DoS scalar functions.
+        ("SELECT pg_sleep(10)", "Function not allowed"),
+        ("SELECT pg_ls_dir('/')", "Function not allowed"),
+    ],
+)
+def test_function_calls_outside_allowlist_are_rejected(sql, fragment):
+    result = _validate(sql)
+    assert result.ok is False
+    assert fragment.lower() in (result.reason or "").lower()
+
+
+def test_limit_all_is_replaced_with_cap():
+    result = _validate("SELECT title FROM titles LIMIT ALL", max_rows=50)
+    assert result.ok is True
+    assert "LIMIT ALL" not in (result.sql or "")
+    assert "LIMIT 50" in (result.sql or "")
+
+
+def test_common_analytics_functions_still_allowed():
+    sql = (
+        "SELECT date_trunc('year', release_date) AS y, round(avg(rating), 2), "
+        "coalesce(sum(revenue), 0) FROM titles GROUP BY 1 ORDER BY 1"
+    )
+    assert _validate(sql).ok is True
+
+
 def test_deep_subqueries_are_rejected():
     sql = (
         "SELECT title FROM "

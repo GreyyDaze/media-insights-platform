@@ -15,16 +15,15 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
-from pathlib import Path
 
 from sqlalchemy import Engine
 
+from ..paths import sql_dir
 from .queries import VIEWS
-
 log = logging.getLogger(__name__)
 
 # pipeline/insights_etl/analytics/migrations.py -> repo root
-MV_DIR = Path(__file__).resolve().parents[3] / "sql" / "mv"
+MV_DIR = sql_dir("mv")
 
 
 @dataclass
@@ -66,7 +65,11 @@ def refresh_materialized_views(engine: Engine, concurrently: bool = False) -> No
     raw = engine.raw_connection()
     try:
         if concurrently:
-            raw.autocommit = True
+            # REFRESH ... CONCURRENTLY cannot run inside a transaction block.
+            # The _ConnectionFairy proxy forwards attribute READS only, so
+            # ``raw.autocommit = True`` would be set on the proxy, not the
+            # DBAPI connection -- set it on the real driver connection.
+            raw.driver_connection.autocommit = True
         cur = raw.cursor()
         for spec in VIEWS:
             log.info("Refreshing %s%s", spec.name, " (concurrently)" if concurrently else "")

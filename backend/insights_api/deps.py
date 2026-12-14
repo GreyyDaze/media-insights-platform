@@ -7,13 +7,13 @@ from sqlalchemy import Engine
 
 from .bigquery import BigQueryExecutor
 from .cache import Cache
-from .config import ApiSettings, get_api_settings
+from .config import ApiSettings
 from .ratelimit import RateLimiter
 from .services.nl2sql import Retriever, SqlGenerator, Summarizer
 
 
-def get_settings() -> ApiSettings:
-    return get_api_settings()
+def get_settings(request: Request) -> ApiSettings:
+    return request.app.state.settings
 
 
 def get_engine(request: Request) -> Engine:
@@ -32,7 +32,7 @@ def get_summarizer(request: Request) -> Summarizer:
     return request.app.state.summarizer
 
 
-def get_retriever(request: Request) -> Retriever:
+def get_retriever(request: Request) -> Retriever | None:
     return request.app.state.retriever
 
 

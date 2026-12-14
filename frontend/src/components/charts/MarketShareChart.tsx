@@ -9,10 +9,10 @@ import {
   YAxis,
 } from "recharts";
 
-import { toRecords } from "@/api/transform";
+import { toRecords, asNumber } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { colorFor } from "@/lib/palette";
-import { formatYear } from "@/lib/dates";
+import { sparseYearTicks, formatYear } from "@/lib/dates";
 import { marketShareInsight } from "@/lib/insights";
 import { formatPercent } from "@/lib/format";
 import { pivotSeries } from "@/lib/series";
@@ -80,18 +80,32 @@ function ShareTooltip({
   isLoading = false,
   error = null,
 }: MarketShareChartProps): ReactNode {
-  const { data, groups } = pivotSeries(toRecords(dataset), {
+  const records = toRecords(dataset);
+  const { data: pivot, groups } = pivotSeries(records, {
     xKey: "year",
     groupKey: "genre",
     valueKey: "market_share_pct",
     maxGroups: 6,
   });
 
+  // The stack must sum to 100: add the remainder as "Other genres" instead of
+  // silently dropping every genre outside the top six.
+  const totals = new Map<number, number>();
+  for (const record of records) {
+    const year = asNumber(record.year);
+    totals.set(year, (totals.get(year) ?? 0) + asNumber(record.market_share_pct));
+  }
+  const data: Array<Record<string, string | number>> = pivot.map((row) => {
+    const kept = groups.reduce(
+      (sum, group) => sum + (typeof row[group] === "number" ? (row[group] as number) : 0),
+      0,
+    );
+    const total = totals.get(Number(row.x)) ?? 100;
+    return { ...row, "Other genres": Math.max(0, Math.round((total - kept) * 100) / 100) };
+  });
+
   const years = data.map((row) => Number(row.x));
-  const ticks =
-    years.length > 0 && years[years.length - 1] - years[0] > 12
-      ? years.filter((year, index) => year % 10 === 0 || index === 0 || index === years.length - 1)
-      : undefined;
+  const ticks = sparseYearTicks(years, 10);
 
   return (
     <ChartCard
@@ -134,6 +148,16 @@ function ShareTooltip({
                 isAnimationActive={false}
               />
             ))}
+            <Area
+              type="monotone"
+              dataKey="Other genres"
+              stackId="1"
+              stroke="#b8b8b2"
+              strokeWidth={1}
+              fill="#d9d9d4"
+              fillOpacity={0.5}
+              isAnimationActive={false}
+            />
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -151,6 +175,10 @@ function ShareTooltip({
             {group}
           </li>
         ))}
+        <li className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <span aria-hidden="true" className="size-2 rounded-full bg-[#d9d9d4]" />
+          Other genres
+        </li>
       </ul>
     </ChartCard>
   );

@@ -32,8 +32,5 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
-    coverage: {
-      reporter: ["text", "lcov"],
-    },
   },
 });

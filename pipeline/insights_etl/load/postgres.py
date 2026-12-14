@@ -21,12 +21,13 @@ import pandas as pd
 from sqlalchemy import Engine, create_engine
 
 from ..config import Settings
+from ..paths import sql_dir
 from ..schemas import CREDITS, GENRES, TABLES, TITLE_GENRES, TITLES
 from ..transform.normalize import NormalizedData
 
 log = logging.getLogger(__name__)
 
-DEFAULT_DDL = Path(__file__).resolve().parents[3] / "sql" / "ddl" / "postgres_schema.sql"
+DEFAULT_DDL = sql_dir("ddl") / "postgres_schema.sql"
 
 # Insert order respects foreign keys (parents before children). The serving
 # layer deliberately omits ``ratings_daily``: it is full-grain history that

@@ -1,10 +1,10 @@
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { toRecords } from "@/api/transform";
 import type { DataSet } from "@/api/types";
 import { nextSort, pageSlice, sortRecords, totalPages, type SortState } from "@/lib/table";
-import { formatInt } from "@/lib/format";
+import { formatDecimal, formatInt } from "@/lib/format";
 import { formatYear } from "@/lib/dates";
 import { topTitlesInsight } from "@/lib/insights";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,8 @@ export function TitlesTable({
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
   const rows = useMemo(() => toRecords(dataset), [dataset]);
+  // A new dataset can shrink the list under the current page; start over.
+  useEffect(() => setPage(0), [dataset]);
   const sorted = useMemo(() => sortRecords(rows, sort), [rows, sort]);
   const pages = totalPages(sorted.length, pageSize);
   const safePage = Math.min(page, pages - 1);
@@ -123,7 +125,7 @@ export function TitlesTable({
           <TableBody>
             {pageRows.map((row, index) => (
               <TableRow
-                key={index}
+                key={String(row.title_id ?? row.title ?? index)}
                 className="border-border/50 transition-colors duration-150 hover:bg-muted/40"
               >
                 <TableCell className="py-3 text-[13px] font-medium">
@@ -145,7 +147,9 @@ export function TitlesTable({
                     : formatYear(Number(row.release_year))}
                 </TableCell>
                 <TableCell className="py-3 text-right text-[13px] font-semibold tabular-nums">
-                  {String(row.rating ?? "")}
+                  {row.rating === null || row.rating === undefined
+                    ? ""
+                    : formatDecimal(Number(row.rating), 1)}
                 </TableCell>
                 <TableCell className="hidden py-3 text-right tabular-nums text-muted-foreground sm:table-cell">
                   {formatInt(Number(row.vote_count ?? 0))}

@@ -1,4 +1,4 @@
-import { asNumber, type Row } from "@/api/transform";
+import type { Row } from "@/api/transform";
 
 export type SortDirection = "asc" | "desc";
 
@@ -40,9 +40,4 @@ export function totalPages(count: number, pageSize: number): number {
 export function pageSlice<T>(items: T[], page: number, pageSize: number): T[] {
   const start = page * pageSize;
   return items.slice(start, start + pageSize);
-}
-
-/** Rank used to highlight the best value in a column. */
-export function isNumericColumn(rows: Row[], key: string): boolean {
-  return rows.length > 0 && rows.every((row) => Number.isFinite(asNumber(row[key])));
 }

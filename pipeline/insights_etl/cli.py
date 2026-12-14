@@ -103,6 +103,11 @@ def cmd_run(args: argparse.Namespace) -> int:
         _save_parquet(data, settings.data_processed_dir)
 
     target = LoadTarget(args.target)
+    if target is LoadTarget.BOTH and not settings.has_bigquery_config:
+        # Documented behavior: with no GCP config, only Postgres is loaded.
+        # (Previously the run crashed after the Postgres load.)
+        log.warning("GCP_PROJECT is not set - skipping the BigQuery load (Postgres only).")
+        target = LoadTarget.POSTGRES
     counts: dict[str, dict[str, int]] = {}
     if target in (LoadTarget.POSTGRES, LoadTarget.BOTH):
         ddl_path = Path(args.ddl) if args.ddl else None

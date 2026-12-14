@@ -3,6 +3,8 @@ const compact = new Intl.NumberFormat("en", {
   maximumFractionDigits: 1,
 });
 
+const integer = new Intl.NumberFormat("en");
+
 export function formatCompact(value: number): string {
   return compact.format(value);
 }
@@ -12,7 +14,7 @@ export function formatCurrencyCompact(value: number): string {
 }
 
 export function formatInt(value: number): string {
-  return new Intl.NumberFormat("en").format(Math.round(value));
+  return integer.format(Math.round(value));
 }
 
 export function formatDecimal(value: number, digits = 2): string {

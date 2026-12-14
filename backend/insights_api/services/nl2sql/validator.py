@@ -38,6 +38,35 @@ _FORBIDDEN_KEYS = {
     "copy",
 }
 
+# Functions the generated query may call. Everything else is rejected: a
+# table-valued function (pg_read_file, generate_series, ...) is not a table the
+# allow-list check can see, and side-effecting functions (pg_sleep) are DoS
+# vectors. This is an allow-list on purpose -- extend it deliberately.
+_ALLOWED_FUNCTIONS = {
+    # aggregates / statistical
+    "count", "sum", "avg", "min", "max", "median", "mode",
+    "stddev", "stddev_pop", "stddev_samp", "variance", "var_pop", "var_samp",
+    "percentile_cont", "percentile_disc", "string_agg", "array_agg",
+    "bool_and", "bool_or", "every",
+    # window
+    "rank", "dense_rank", "row_number", "ntile", "lag", "lead",
+    "first_value", "last_value", "nth_value", "percent_rank", "cume_dist",
+    # scalar / math
+    "round", "abs", "ceil", "ceiling", "floor", "power", "sqrt", "sign", "mod",
+    "greatest", "least", "coalesce", "nullif", "cast", "try_cast",
+    # strings
+    "lower", "upper", "trim", "btrim", "ltrim", "rtrim", "length",
+    "substring", "substr", "concat", "concat_ws", "split_part", "replace",
+    "regexp_replace", "initcap", "left", "right",
+    # dates
+    "date_trunc", "date_part", "extract", "to_char", "to_date", "to_timestamp",
+    "age", "now", "current_date", "current_timestamp", "make_date",
+    "timestamp_trunc", "timestamp_add", "timestamp_diff",
+    "date_add", "date_diff", "date_sub",
+    # arrays / misc
+    "array", "any", "all",
+}
+
 
 @dataclass
 class ValidationResult:
@@ -76,6 +105,11 @@ def _check_tables(
 ) -> tuple[set[str], str | None]:
     used: set[str] = set()
     for table in expression.find_all(exp.Table):
+        # A table whose name node is not a plain identifier is a table-valued
+        # function (pg_read_file(...), generate_series(...), ...): it is not on
+        # any allow-list, so reject it instead of skipping the empty name.
+        if not isinstance(table.this, exp.Identifier):
+            return used, f"Table-valued function not allowed: {table.sql()!r}"
         name = table.name.lower()
         if not name or name in ctes:
             continue
@@ -83,6 +117,18 @@ def _check_tables(
             return used, f"Unknown table referenced: {table.name!r}"
         used.add(name)
     return used, None
+
+
+def _check_functions(expression: exp.Expression) -> str | None:
+    """Reject any function call outside the allow-list."""
+    for node in expression.find_all(exp.Func):
+        if isinstance(node, exp.Anonymous):
+            name = str(node.this).lower()
+        else:
+            name = node.sql_name().lower()
+        if name not in _ALLOWED_FUNCTIONS:
+            return f"Function not allowed: {name.upper()}()"
+    return None
 
 
 def _check_columns(
@@ -147,6 +193,10 @@ def validate_sql(
     if table_error:
         return ValidationResult(ok=False, reason=table_error, tables=tables)
 
+    function_error = _check_functions(expression)
+    if function_error:
+        return ValidationResult(ok=False, reason=function_error, tables=tables)
+
     column_error = _check_columns(expression, _alias_names(expression), schema)
     if column_error:
         return ValidationResult(ok=False, reason=column_error, tables=tables)
@@ -171,6 +221,12 @@ def validate_sql(
         try:
             value = int(existing_limit.expression.this)
         except (AttributeError, TypeError, ValueError):
+            # LIMIT ALL / LIMIT NULL / LIMIT (expr): cannot be proven bounded,
+            # so replace it -- keeping the original node would leave the query
+            # effectively unbounded while looking capped.
+            expression = expression.limit(max_rows)
+            limit_injected = True
+            warnings.append(f"Non-literal LIMIT replaced with {max_rows} by the validator.")
             value = max_rows
         if value > max_rows:
             expression = expression.limit(max_rows)

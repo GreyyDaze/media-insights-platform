@@ -1,6 +1,4 @@
-import { ArrowUpRight, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   CartesianGrid,
   Line,
@@ -14,16 +12,13 @@ import {
 
 import { asNumber, asString, toRecords, type Row } from "@/api/transform";
 import type { DataSet } from "@/api/types";
-import {
-  convergenceInsight,
-  genreFocusNote,
-  genreRoiInsight,
-} from "@/lib/insights";
+import { convergenceInsight, genreFocusNote, genreRoiInsight, groupedMean } from "@/lib/insights";
 import { formatRoi } from "@/lib/format";
 import { colorFor, FOCUS_COLOR } from "@/lib/palette";
 import { pivotSeries } from "@/lib/series";
+import { sparseYearTicks } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { ChartSkeleton, EmptyState, ErrorState } from "../States";
+import { ChartCard } from "../ChartCard";
 
 const ASK_QUESTION =
   "How should I read genre ROI trends over time, and which genres deserve more investment?";
@@ -96,23 +91,6 @@ function RoiTooltip({ active, label, payload, isFocus, colorOf }: RoiTooltipProp
   );
 }
 
-/** Per-genre mean median ROI across the plotted years, for the legend chips. */
-function meanByGenre(records: Row[]): Record<string, number> {
-  const totals = new Map<string, { sum: number; count: number }>();
-  for (const row of records) {
-    const genre = asString(row.genre);
-    const value = asNumber(row.median_roi);
-    if (!genre || value <= 0) continue;
-    const entry = totals.get(genre) ?? { sum: 0, count: 0 };
-    entry.sum += value;
-    entry.count += 1;
-    totals.set(genre, entry);
-  }
-  return Object.fromEntries(
-    Array.from(totals, ([genre, { sum, count }]) => [genre, sum / count]),
-  );
-}
-
 function peakOf(records: Row[], genre: string): { year: number; value: number } | null {
   let peak: { year: number; value: number } | null = null;
   for (const row of records) {
@@ -123,15 +101,6 @@ function peakOf(records: Row[], genre: string): { year: number; value: number } 
     if (!peak || value > peak.value) peak = { year, value };
   }
   return peak;
-}
-
-/** Sparse five-year ticks keep the long x-axis readable. */
-function axisTicks(data: Array<Record<string, string | number>>): number[] | undefined {
-  const years = data.map((row) => Number(row.x));
-  if (years.length === 0) return undefined;
-  const span = years[years.length - 1] - years[0];
-  if (span <= 12) return undefined;
-  return years.filter((year, index) => year % 5 === 0 || index === 0 || index === years.length - 1);
 }
 
 /**
@@ -182,85 +151,42 @@ export function GenreRoiExplorer({ dataset, isLoading, error }: GenreRoiExplorer
     return pinnedIndex > 0 ? colorFor(pinnedIndex) : colorFor(groups.indexOf(genre));
   };
 
-  const means = useMemo(() => meanByGenre(records), [records]);
-  const insight = genreRoiInsight(dataset);
-  const convergence = convergenceInsight(dataset);
-  const focusNote = primary ? genreFocusNote(dataset, primary) : null;
-  const peak = primary ? peakOf(records, primary) : null;
-  const ticks = axisTicks(data);
-
-  if (isLoading) {
-    return (
-      <section aria-label="Genre ROI over time" className="surface-raised overflow-hidden rounded-2xl">
-        <div className="border-b border-border/70 px-6 py-5">
-          <div className="h-4 w-44 animate-pulse rounded bg-muted" />
-          <div className="mt-2 h-3 w-72 animate-pulse rounded bg-muted" />
-        </div>
-        <div className="p-6">
-          <ChartSkeleton height={300} />
-        </div>
-      </section>
-    );
-  }
-
-  if (error) {
-    return (
-      <section aria-label="Genre ROI over time" className="surface-raised overflow-hidden rounded-2xl">
-        <div className="px-6 py-5">
-          <ErrorState message={error} />
-        </div>
-      </section>
-    );
-  }
-
-  if (data.length === 0) {
-    return (
-      <section aria-label="Genre ROI over time" className="surface-raised overflow-hidden rounded-2xl">
-        <div className="px-6 py-5">
-          <EmptyState label="No genre return series for the selected filters." />
-        </div>
-      </section>
-    );
-  }
+  const means = useMemo(
+    () =>
+      Object.fromEntries(
+        groupedMean(
+          records.filter((row) => asNumber(row.median_roi) > 0),
+          "genre",
+          "median_roi",
+        ).map(({ name, mean }) => [name, mean]),
+      ),
+    [records],
+  );
+  const insight = useMemo(() => genreRoiInsight(dataset), [dataset]);
+  const convergence = useMemo(() => convergenceInsight(dataset), [dataset]);
+  const focusNote = useMemo(
+    () => (primary ? genreFocusNote(dataset, primary) : null),
+    [dataset, primary],
+  );
+  const peak = useMemo(() => (primary ? peakOf(records, primary) : null), [records, primary]);
+  const ticks = useMemo(
+    () => sparseYearTicks(data.map((row) => Number(row.x)), 5),
+    [data],
+  );
+  const headerInsight = [insight, convergence].filter(Boolean).join(" ") || null;
 
   return (
-    <section
-      aria-label="Genre ROI over time"
-      className="surface-raised overflow-hidden rounded-2xl"
+    <ChartCard
+      title="Genre ROI over time"
+      subtitle="Return by year across the leading genres — select a genre to focus it"
+      isLoading={isLoading}
+      error={error}
+      isEmpty={data.length === 0}
+      insight={headerInsight}
+      askPrompt={ASK_QUESTION}
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 px-6 py-5 sm:px-8">
-        <div>
-          <h2 className="text-sm font-semibold tracking-tight">Genre ROI over time</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Return by year across the leading genres — select a genre to focus it
-          </p>
-        </div>
-        <Link
-          to={`/ask?q=${encodeURIComponent(ASK_QUESTION)}`}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors duration-200 hover:bg-secondary hover:text-primary"
-        >
-          <Sparkles className="size-3.5" aria-hidden="true" />
-          Ask about this
-          <ArrowUpRight className="size-3" aria-hidden="true" />
-        </Link>
-      </header>
-
-      {(insight || convergence) && (
-        <div className="space-y-1.5 border-y border-border/70 px-6 py-4 sm:px-8">
-          {insight && (
-            <p className="flex items-start gap-2.5 text-[13px] leading-relaxed text-foreground">
-              <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
-              {insight}
-            </p>
-          )}
-          {convergence && (
-            <p className="pl-[23px] text-xs leading-relaxed text-muted-foreground">{convergence}</p>
-          )}
-        </div>
-      )}
-
       <div
-        className="flex flex-wrap items-center gap-1.5 px-6 pt-4 sm:px-8"
+        className="flex flex-wrap items-center gap-1.5"
         role="group"
         aria-label="Focus genres"
       >
@@ -306,7 +232,7 @@ export function GenreRoiExplorer({ dataset, isLoading, error }: GenreRoiExplorer
         </span>
       </div>
 
-      <div className="h-[280px] px-3 pb-2 pt-3 sm:h-[320px] sm:px-4">
+      <div className="mt-3 h-[280px] sm:h-[320px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 32, right: 20, bottom: 0, left: -2 }}>
             <CartesianGrid vertical={false} stroke="#efefec" strokeDasharray="1 5" />
@@ -366,15 +292,13 @@ export function GenreRoiExplorer({ dataset, isLoading, error }: GenreRoiExplorer
         </ResponsiveContainer>
       </div>
 
-      <div className="border-t border-border/70 px-6 py-3.5 sm:px-8">
+      <div className="mt-3 border-t border-border/70 pt-3.5">
         <p className="text-xs leading-relaxed text-muted-foreground">
           {focusNote ?? (
-            <>
-              {groups.length} genres in view · solid = selected, faded = others
-            </>
+            <>{groups.length} genres in view · solid = selected, faded = others</>
           )}
         </p>
       </div>
-    </section>
+    </ChartCard>
   );
 }

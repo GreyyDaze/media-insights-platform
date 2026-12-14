@@ -23,11 +23,17 @@ def _cached(request: Request, params: dict[str, Any], producer: Any) -> tuple[An
     cache = request.app.state.cache
     settings = request.app.state.settings
     key = cache_key(request.url.path, params)
-    hit = cache.get(key)
+    try:
+        hit = cache.get(key)
+    except Exception:  # cache is an optimization: a Redis blip must not 500
+        hit = None
     if hit is not None:
         return hit, True
     value = producer()
-    cache.set(key, value, settings.cache_ttl_seconds)
+    try:
+        cache.set(key, value, settings.cache_ttl_seconds)
+    except Exception:
+        pass
     return value, False
 
 
