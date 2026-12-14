@@ -96,9 +96,10 @@ GLOSSARY: tuple[SemanticTerm, ...] = (
     ),
     SemanticTerm(
         "franchise",
-        ("franchise", "sequel", "series"),
-        "Franchise = a production_company with 3 or more titles; see mv_franchise_vs_standalone.",
-        "Franchise means studios that have produced three or more titles.",
+        ("franchise", "sequel", "series", "studio"),
+        "There is no franchise data; closest proxy is studio size: production_company "
+        "with 3+ titles. See mv_studio_segments.",
+        "Franchise is not tracked; using studio size (companies with three or more titles).",
     ),
     SemanticTerm(
         "standalone",

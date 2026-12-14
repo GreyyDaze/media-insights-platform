@@ -26,7 +26,7 @@ python -m insights_etl explain     # EXPLAIN ANALYZE each view
 | 2 | `mv_revenue_growth` | `/api/trends/revenue-growth` | `LAG()` + named `WINDOW` clause | [02](../sql/mv/02_revenue_growth.sql) |
 | 3 | `mv_top_titles` | `/api/top-items/titles` | CTE + `HAVING` + `ROW_NUMBER`/`RANK` | [03](../sql/mv/03_top_titles.sql) |
 | 4 | `mv_market_share` | `/api/trends/market-share` | `SUM() OVER (PARTITION BY year)` | [04](../sql/mv/04_market_share.sql) |
-| 5 | `mv_franchise_vs_standalone` | `/api/overview/franchise-vs-standalone` | CTE + self-join + conditional aggregation | [05](../sql/mv/05_franchise_vs_standalone.sql) |
+| 5 | `mv_studio_segments` | `/api/overview/studio-segments` | CTE + self-join + conditional aggregation | [05](../sql/mv/05_studio_segments.sql) |
 | 6 | `mv_seasonal` | `/api/trends/seasonal` | date `extract` + `FILTER`/`CASE` aggregation | [06](../sql/mv/06_seasonal.sql) |
 | 7 | `mv_director_trajectory` | `/api/drill-down/director` | `ROW_NUMBER()` + running window average | [07](../sql/mv/07_director_trajectory.sql) |
 | 8 | `mv_budget_cohorts` | `/api/overview/budget-cohorts` | `NTILE(4)` + grouped aggregation | [08](../sql/mv/08_budget_cohorts.sql) |
@@ -48,7 +48,7 @@ scan = `EXPLAIN ANALYZE SELECT *` (`insights_etl explain`).
 | `mv_revenue_growth` | 8,543 | 0.56s | 25.8 ms |
 | `mv_top_titles` | 32,622 | 0.71s | 123.7 ms |
 | `mv_market_share` | 2,060 | 0.63s | 9.9 ms |
-| `mv_franchise_vs_standalone` | 2 | 0.96s | 1.0 ms |
+| `mv_studio_segments` | 2 | 0.96s | 1.0 ms |
 | `mv_seasonal` | 12 | 0.58s | 1.3 ms |
 | `mv_director_trajectory` | 60,593 | 2.60s | 191.6 ms |
 | `mv_budget_cohorts` | 4 | 0.92s | 1.2 ms |
@@ -80,7 +80,7 @@ higher return. The mean is outlier-driven, so both figures are shown:
 | 3 | 2,834 | 10M–28M | 2.912 | 1.453 |
 | 4 (biggest) | 2,834 | 28M–659M | 2.622 | 2.015 |
 
-Studio-size segments (`mv_franchise_vs_standalone`) - this compares titles from
+Studio-size segments (`mv_studio_segments`) - this compares titles from
 companies with 3+ titles against smaller companies; it is **not** a franchise
 analysis (no collection data exists):
 

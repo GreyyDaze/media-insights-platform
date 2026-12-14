@@ -101,9 +101,9 @@ def budget_cohorts(request: Request, engine: Engine = Depends(get_engine)) -> Da
     return _view_response(request, engine, "mv_budget_cohorts")
 
 
-@router.get("/overview/franchise-vs-standalone", response_model=DataSet)
-def franchise_vs_standalone(request: Request, engine: Engine = Depends(get_engine)) -> DataSet:
-    return _view_response(request, engine, "mv_franchise_vs_standalone")
+@router.get("/overview/studio-segments", response_model=DataSet)
+def studio_segments(request: Request, engine: Engine = Depends(get_engine)) -> DataSet:
+    return _view_response(request, engine, "mv_studio_segments")
 
 
 @router.get("/trends/genre-roi", response_model=DataSet)

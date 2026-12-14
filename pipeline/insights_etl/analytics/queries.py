@@ -80,9 +80,9 @@ VIEWS: tuple[ViewSpec, ...] = (
         order_by="year, market_share_pct desc",
     ),
     ViewSpec(
-        name="mv_franchise_vs_standalone",
-        file="05_franchise_vs_standalone.sql",
-        endpoint="/api/overview/franchise-vs-standalone",
+        name="mv_studio_segments",
+        file="05_studio_segments.sql",
+        endpoint="/api/overview/studio-segments",
         technique="CTE + self-join + conditional aggregation",
         description="Studio-size segments (multi-title company vs small) and performance.",
         columns=("segment", "titles", "avg_rating", "total_revenue", "avg_revenue", "avg_roi", "median_roi"),

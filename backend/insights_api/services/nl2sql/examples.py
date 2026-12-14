@@ -46,8 +46,8 @@ EXAMPLES: tuple[Example, ...] = (
         "ORDER BY market_share_pct DESC LIMIT 10",
     ),
     Example(
-        "Franchise vs standalone performance",
-        "SELECT segment, titles, avg_rating, avg_roi FROM mv_franchise_vs_standalone "
+        "Studio size performance",
+        "SELECT segment, titles, avg_rating, avg_roi, median_roi FROM mv_studio_segments "
         "ORDER BY segment",
     ),
     Example(

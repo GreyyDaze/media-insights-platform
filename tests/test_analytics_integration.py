@@ -67,7 +67,7 @@ def test_budget_cohorts_has_four_quartiles(engine):
 
 
 def test_studio_segments_both_present(engine):
-    frame = query_view(engine, "mv_franchise_vs_standalone")
+    frame = query_view(engine, "mv_studio_segments")
     assert {"multi_title_studio", "small_studio"} <= set(frame["segment"].tolist())
 
 

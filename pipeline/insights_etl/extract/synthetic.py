@@ -117,8 +117,8 @@ class SyntheticExtractor:
         companies = []
         for _ in range(k):
             # Roughly half the titles come from a small set of "major studios"
-            # (so they accumulate into franchises); the rest come from a long
-            # tail of mostly one-off companies (standalone).
+            # (so companies accumulate many titles); the rest come from a long
+            # tail of mostly one-off companies.
             if rng.random() < 0.5:
                 company_id = int(rng.integers(1, 40))
             else:
