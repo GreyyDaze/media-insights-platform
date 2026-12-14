@@ -21,9 +21,11 @@ came from Kaggle, a local CSV, the TMDB API sync, or the synthetic generator.
 
 **Provenance.** Production data is [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
 (rounakbanik) for the bulk seed, then `python -m insights_etl sync` for monthly
-incremental updates from the TMDB API. The synthetic generator is only a
-fallback so the repo runs offline. `budget` / `revenue` of `0` from TMDB means
-*unknown* and is stored as `NULL`.
+incremental updates from the TMDB API. The synthetic generator is for offline
+dev/demo only and must be requested explicitly (`--source synthetic`); `auto`
+never falls back to it. `budget` / `revenue` of `0` from TMDB means *unknown*
+and is stored as `NULL` (the Kaggle bulk seed keeps its literal zeros, which the
+analytics filter out with `> 0`).
 
 ## Tables
 
@@ -115,19 +117,18 @@ WHERE t.title_id IS NULL;   -- 0
 
 ## Observed row counts
 
-From a full pipeline run using the synthetic generator at default settings
-(`SYNTHETIC_TITLES=20000`):
+Point-in-time snapshots -- re-check after a load with `SELECT count(*)`.
 
-| table | rows (synthetic) | rows (The Movies Dataset, approx.) |
-|---|---|---|
-| `titles` | 20,000 | ~45,000 |
-| `genres` | 19 | 19 |
-| `title_genres` | 40,101 | ~90,000 |
-| `credits` | 290,185 | ~1,000,000 |
-| `ratings_daily` | 30,000 | ~25,000,000 |
+| table | serving DB (snapshot) | synthetic (default settings, 20k titles) |
+|---|---:|---:|
+| `titles` | 55,997 | 20,000 |
+| `genres` | 20 | 19 |
+| `title_genres` | 115,683 | 40,101 |
+| `credits` | 1,836,414 | 290,185 |
+| `ratings_daily` | (BigQuery only) | 30,000 |
 
-The real dataset totals roughly **26M rows**, dominated by the aggregated
-`ratings_daily` rollup of the 26M raw user ratings. Exact counts depend on the
-dataset snapshot; verify after a load with `SELECT count(*) FROM <table>`.
+`ratings_daily` is full-grain history and lives in BigQuery, not the serving
+layer. The raw user-ratings file is ~26M rows before aggregation.
 
-The 8 analytical queries in Phase 2 are written to run against either store.
+The 8 analytical materialized views in [`../sql/mv/`](../sql/mv) run against
+either store.

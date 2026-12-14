@@ -20,9 +20,9 @@ cd media-insights-platform
 make setup          # creates .venv and installs the package + dev extras
 ```
 
-`make setup` runs `python -m venv .venv` and
-`pip install -e ".[dev]"` (see [`pyproject.toml`](../pyproject.toml)). Optional
-extras are installed separately:
+`make setup` creates `.env` from `.env.example` if missing, makes `.venv`, and
+installs the package + dev extras with `pip install -e ".[dev]"` (see
+[`pyproject.toml`](../pyproject.toml)). Optional extras are installed separately:
 
 ```bash
 make deps-gcp       # google-cloud-bigquery (only if you load to BigQuery)
@@ -65,7 +65,8 @@ for the synthetic path.
 make load-data-synthetic
 ```
 
-This generates 20,000 deterministic titles (seeded by `SYNTHETIC_SEED`), applies
+This generates 20,000 deterministic titles by default (override with
+`SYNTHETIC_TITLES`, seeded by `SYNTHETIC_SEED`), applies
 [`sql/ddl/postgres_schema.sql`](../sql/ddl/postgres_schema.sql), `COPY`s five
 normalized tables, and builds the analytical materialized views.
 
@@ -75,7 +76,7 @@ normalized tables, and builds the analytical materialized views.
 
 ```bash
 make deps-kaggle
-make load-data            # ETL_SOURCE=auto picks local CSVs, else Kaggle
+make load-data            # ETL_SOURCE=auto: local CSVs if present, else Kaggle
 ```
 
 Useful variants (the CLI is `python -m insights_etl …`):
@@ -119,9 +120,10 @@ curl -X POST localhost:8000/api/ask \
   -d '{"question":"which genres have the best roi"}'
 ```
 
-Without `OPENAI_API_KEY` the NL→SQL assistant uses a deterministic rule-based
-generator. To use a hosted model, set `OPENAI_API_KEY` (and optionally
-`OPENAI_BASE_URL` / `OPENAI_MODEL`) in `.env`.
+The Ask assistant needs an LLM key: set `OPENAI_API_KEY` (and optionally
+`OPENAI_BASE_URL` / `OPENAI_MODEL`) in `.env` -- e.g. a Groq key with
+`OPENAI_BASE_URL=https://api.groq.com/openai/v1`. There is no rule-based
+fallback; the analytics endpoints work without a key, Ask does not.
 
 Run the API in Docker instead:
 
@@ -181,6 +183,7 @@ Leave `GCP_PROJECT` empty to skip BigQuery entirely.
 | `ModuleNotFoundError: google.cloud` | `make deps-gcp` (the BigQuery client is an optional extra). |
 | API can't reach the DB | Confirm `make db-up` and that `DATABASE_URL` points at `localhost:5432`. |
 | CORS errors in the browser | Add your dashboard origin to `API_CORS_ORIGINS` (comma-separated) and restart the API. |
-| Redis warnings | The cache falls back to in-process when Redis is unreachable; start it with `docker compose up -d redis`. |
+| Redis unreachable | The API fails fast at startup if Redis is down -- start it with `docker compose up -d redis` (or point `REDIS_URL` at a reachable instance). |
 
-Next: [cloud-setup.md](./cloud-setup.md) to deploy the same stack.
+Next: deploy the same stack to managed services (see the cloud-setup notes in
+`docs/internal/`).

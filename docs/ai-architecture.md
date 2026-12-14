@@ -58,14 +58,17 @@ AND budget < 10,000,000*).
 Only **metadata** is embedded — table/column schemas, the glossary, and ~20
 example question→SQL pairs. The 26M data rows are never embedded.
 
-- Default backend: `InMemoryRetriever` with `HashingEmbedder` (deterministic,
-  offline, zero cost).
-- Optional: `PgVectorRetriever` + `FastEmbedEmbedder` for larger corpora, selected
-  with `NL2SQL_RETRIEVAL_BACKEND=pgvector` / `NL2SQL_EMBEDDING_BACKEND=fastembed`.
-  Index with `insights_api.services.nl2sql.retrieval.index_documents(engine, embedder)`.
+- Backend: `PgVectorRetriever` + `FastEmbedEmbedder` (the only supported path;
+  `NL2SQL_RETRIEVAL_BACKEND=pgvector`, `NL2SQL_EMBEDDING_BACKEND=fastembed`).
+  Documents are indexed into `nl2sql_documents` at first query with
+  `insights_api.services.nl2sql.retrieval.index_documents(engine, embedder)`.
+- If retrieval fails at request time (model missing, DB hiccup) the pipeline
+  logs a warning and continues with the semantic context only.
 
-Because the corpus derives from the same registry the validator uses, the prompt
-and the allow-list cannot drift apart.
+The corpus derives from the same registry the validator uses (for the Postgres
+schema), so the prompt and the allow-list cannot drift apart there. One caveat:
+questions routed to the BigQuery schema can still mention Postgres-only `mv_*`
+views in the glossary, so keep glossary entries schema-aware when editing them.
 
 ## 3. Structured output
 
@@ -86,7 +89,9 @@ instead of running a malformed query. `model_confidence` is accepted but ignored
 - exactly one statement, and it must be a `SELECT`;
 - no DML/DDL nodes anywhere (`INSERT`, `DROP`, `COPY`, …);
 - every table and column is on the allow-list;
-- a `LIMIT` is injected/capped;
+- table-valued functions (`pg_read_file`, `generate_series`, …) are rejected and
+  function calls must be on an allow-list (`pg_sleep` is not);
+- a `LIMIT` is injected/capped, and `LIMIT ALL` / non-literal limits are replaced;
 - subquery nesting is bounded.
 
 It is *defense in depth*: the executor additionally runs every query in a

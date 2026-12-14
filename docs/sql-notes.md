@@ -3,7 +3,7 @@
 The dashboard is powered by **8 materialized views**. Each one is a standalone
 SQL file in [`../sql/mv/`](../sql/mv), registered in
 [`../pipeline/insights_etl/analytics/queries.py`](../pipeline/insights_etl/analytics/queries.py),
-and exposed by the API layer in a later phase.
+and served by the API.
 
 Why materialized views: the dashboard needs interactive response times over
 aggregations that are expensive to compute on demand. We compute them once at
@@ -38,47 +38,56 @@ conditional aggregation (`FILTER`, `CASE`), self-joins, date functions,
 
 ## Observed build + scan costs
 
-Measured locally against the synthetic dataset (20,000 titles / 290k credits)
-on PostgreSQL 16. Build = view creation; scan = `EXPLAIN ANALYZE SELECT *`.
+Measured against the production serving database (Neon, 55,997 titles /
+1.8M credits) on PostgreSQL. Build = view creation (`insights_etl mv`);
+scan = `EXPLAIN ANALYZE SELECT *` (`insights_etl explain`).
 
 | View | Rows | Build | Scan |
 |---|---:|---:|---:|
-| `mv_genre_roi` | 1,444 | 0.18s | 0.29 ms |
-| `mv_revenue_growth` | 14,432 | 0.09s | 2.90 ms |
-| `mv_top_titles` | 1,000 | 0.21s | 0.22 ms |
-| `mv_market_share` | 1,444 | 0.05s | 0.29 ms |
-| `mv_franchise_vs_standalone` | 2 | 0.03s | 0.015 ms |
-| `mv_seasonal` | 12 | 0.02s | 0.014 ms |
-| `mv_director_trajectory` | 20,000 | 0.10s | 3.53 ms |
-| `mv_budget_cohorts` | 4 | 0.02s | 0.014 ms |
+| `mv_genre_roi` | 722 | 0.99s | 5.5 ms |
+| `mv_revenue_growth` | 8,543 | 0.56s | 25.8 ms |
+| `mv_top_titles` | 32,622 | 0.71s | 123.7 ms |
+| `mv_market_share` | 2,060 | 0.63s | 9.9 ms |
+| `mv_franchise_vs_standalone` | 2 | 0.96s | 1.0 ms |
+| `mv_seasonal` | 12 | 0.58s | 1.3 ms |
+| `mv_director_trajectory` | 60,593 | 2.60s | 191.6 ms |
+| `mv_budget_cohorts` | 4 | 0.92s | 1.2 ms |
 
-Every view is served by a sequential scan in well under a few milliseconds —
-fast enough for the interactive dashboard without further tuning. At a larger
-scale the natural next step is to index each view's filter columns (the unique
-indexes already exist for refreshes) and switch the hot ones to
-`REFRESH ... CONCURRENTLY`.
+Every view is served by a sequential scan. Six answer in ~1-10 ms; the two
+largest (top titles, director trajectory) take ~125-190 ms, still interactive.
+The monthly workflow refreshes them with `REFRESH MATERIALIZED VIEW
+CONCURRENTLY` so the dashboard stays readable during a refresh; the unique
+indexes on every view are what make that possible.
 
 ## Sample results
 
-Median ROI by genre, 2024 (`mv_genre_roi`):
+Median ROI by genre, 2024 (`mv_genre_roi`) - the median resists blockbuster
+outliers:
 
 | genre | title_count | median_roi | roi_rank |
 |---|---:|---:|---:|
-| Comedy | 26 | 1.712 | 1 |
-| Documentary | 19 | 1.503 | 2 |
-| Family | 26 | 1.351 | 3 |
+| Family | 26 | 3.575 | 1 |
+| Mystery | 13 | 2.160 | 2 |
+| Music | 10 | 1.931 | 3 |
 
-Budget cohorts (`mv_budget_cohorts`) — higher budget bands do **not** buy
-higher ROI here, which is exactly the kind of finding the dashboard surfaces:
+Budget cohorts (`mv_budget_cohorts`) - higher budget bands do **not** buy
+higher return. The mean is outlier-driven, so both figures are shown:
 
-| quartile | titles | budget band | avg_roi |
-|---|---:|---|---:|
-| 1 | 4,263 | 9k–2.9M | 1.556 |
-| 4 | 4,262 | 34M–18.6B | 1.524 |
+| quartile | titles | budget band | avg_roi | median_roi |
+|---|---:|---|---:|---:|
+| 1 (smallest) | 2,835 | 1k–2.8M | 37.249 | 2.834 |
+| 2 | 2,835 | 2.8M–10M | 4.280 | 1.590 |
+| 3 | 2,834 | 10M–28M | 2.912 | 1.453 |
+| 4 (biggest) | 2,834 | 28M–659M | 2.622 | 2.015 |
 
-Franchise vs standalone (`mv_franchise_vs_standalone`): multi-title companies
-(franchises) reach slightly higher average ROI (1.552) than standalone
-companies (1.528) on comparable average ratings.
+Studio-size segments (`mv_franchise_vs_standalone`) - this compares titles from
+companies with 3+ titles against smaller companies; it is **not** a franchise
+analysis (no collection data exists):
+
+| segment | titles | avg_roi | median_roi |
+|---|---:|---:|---:|
+| multi_title_studio | 30,161 | 7.949 | 2.000 |
+| small_studio | 13,736 | 7.608 | 1.210 |
 
 ## Query runner
 
