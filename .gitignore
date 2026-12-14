@@ -31,8 +31,9 @@ data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
-# ---- Docs (local only) ----
-docs/
+# ---- Docs ----
+# Internal plans and discussion notes stay local; product/value docs are committed.
+docs/internal/
 
 # ---- OS / editor ----
 .DS_Store

@@ -1,8 +1,9 @@
 # 🎬 Media Insights Platform
 
 Read-only analytical dashboard over ~26M entertainment-industry records, with
-AI-assisted natural-language querying. (Full spec, build plan, data-model and
-architecture notes live in the local, git-ignored `docs/` folder.)
+AI-assisted natural-language querying. Architecture, data-model, AI-design and
+setup docs live in `docs/`; internal planning notes stay local in
+`docs/internal/` (git-ignored).
 
 > **Status:** Phases 1–8 complete — data foundation, the analytical SQL layer
 > (8 materialized views), a read-only FastAPI service with Redis caching, a
@@ -87,7 +88,8 @@ media-insights-platform/
 ├── sql/
 │   ├── ddl/             # Postgres base schema
 │   └── mv/              # 8 analytical materialized views
-├── docs/                # local-only notes (PRD, data model, SQL notes); git-ignored
+├── docs/                # architecture, data model, AI design, setup guides
+│                        # (docs/internal/ = local-only planning notes)
 ├── tests/               # pytest suite
 ├── .github/workflows/   # CI + per-service build/deploy pipelines
 ├── docker-compose.yml   # local dev: Postgres + Redis + API
@@ -339,7 +341,7 @@ docker compose up         # Postgres + Redis + API  →  API on :8000/docs
 cd frontend && npm install && npm run dev   # dashboard on :5173
 ```
 
-Step-by-step local and cloud setup guides live in the local `docs/` folder.
+Step-by-step local and cloud setup guides live in `docs/`.
 
 ## PostgreSQL
 
