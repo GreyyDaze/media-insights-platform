@@ -129,8 +129,9 @@ def load_postgres(
     try:
         cur = raw.cursor()
         log.info("Truncating target tables")
+        # One transaction for truncate + all COPYs: readers either see the
+        # previous data or the complete new load, never a half-empty table.
         cur.execute(f"TRUNCATE {', '.join(_LOAD_ORDER)} CASCADE")
-        raw.commit()
 
         for table in _LOAD_ORDER:
             frame = data.tables[table]
@@ -140,8 +141,11 @@ def load_postgres(
                 log.info("  %-14s 0 rows (skipped)", table)
                 continue
             _copy_into(cur, table, frame)
-            raw.commit()
             log.info("  %-14s %s rows", table, f"{rows:,}")
+        raw.commit()
+    except Exception:
+        raw.rollback()
+        raise
     finally:
         raw.close()
 
@@ -190,10 +194,10 @@ def upsert_postgres(
     try:
         cur = raw.cursor()
 
+        # One transaction for every merge/delete/copy below: a reader never
+        # sees a title with its credits deleted but not yet re-inserted.
         counts[GENRES] = _merge_dimension(cur, GENRES, genres)
-        raw.commit()
         counts[TITLES] = _merge_dimension(cur, TITLES, titles)
-        raw.commit()
         log.info("  merge dimensions    genres=%s titles=%s",
                  f"{counts[GENRES]:,}", f"{counts[TITLES]:,}")
 
@@ -204,9 +208,12 @@ def upsert_postgres(
             counts[table] = len(frame)
             if not frame.empty:
                 _copy_into(cur, table, frame)
-            raw.commit()
             log.info("  refresh %-12s %s rows (titles=%d)", table, f"{len(frame):,}",
                      len(affected))
+        raw.commit()
+    except Exception:
+        raw.rollback()
+        raise
     finally:
         raw.close()
 

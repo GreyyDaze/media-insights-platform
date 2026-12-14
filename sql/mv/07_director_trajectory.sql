@@ -6,7 +6,10 @@ DROP MATERIALIZED VIEW IF EXISTS mv_director_trajectory CASCADE;
 
 CREATE MATERIALIZED VIEW mv_director_trajectory AS
 WITH director_films AS (
-    SELECT
+    -- DISTINCT: a person can have several credit rows for the same film
+    -- (e.g. director + second-unit director), which would otherwise count
+    -- the film twice in the career sequence and skew the running average.
+    SELECT DISTINCT
         c.person_name AS director,
         c.title_id,
         t.release_year,

@@ -9,6 +9,7 @@ export function toRecords(dataset: DataSet | undefined): Row[] {
   return dataset.rows.map((row) => {
     const record: Row = {};
     dataset.columns.forEach((column, index) => {
+      // Keep null as null: charts must be able to tell "missing" from a real 0.
       record[column] = row[index] ?? null;
     });
     return record;

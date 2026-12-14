@@ -13,10 +13,12 @@ export interface DataSet {
 /** Headline figures from `GET /api/overview`. */
 export interface Overview {
   total_titles: number;
+  titles_with_revenue: number;
   total_genres: number;
   total_revenue: number;
   avg_rating: number;
   avg_roi: number;
+  roi_sample: number;
   top_genre: string;
   latest_release_year: number | null;
 }

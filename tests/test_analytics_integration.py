@@ -66,9 +66,9 @@ def test_budget_cohorts_has_four_quartiles(engine):
     assert set(frame["budget_quartile"].tolist()) == {1, 2, 3, 4}
 
 
-def test_franchise_and_standalone_both_present(engine):
+def test_studio_segments_both_present(engine):
     frame = query_view(engine, "mv_franchise_vs_standalone")
-    assert {"franchise", "standalone"} <= set(frame["segment"].tolist())
+    assert {"multi_title_studio", "small_studio"} <= set(frame["segment"].tolist())
 
 
 def test_limit_and_filter_are_applied(engine):

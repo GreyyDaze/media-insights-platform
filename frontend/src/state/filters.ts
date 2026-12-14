@@ -9,6 +9,9 @@ export interface Filters {
 export const YEAR_MIN = 1950;
 /** Release years run through the current year; the TMDB sync keeps data fresh. */
 export const YEAR_MAX = new Date().getFullYear();
+/** Widest range accepted from/validated by the API (it rejects outside 1800-2100). */
+export const YEAR_ABS_MIN = 1800;
+export const YEAR_ABS_MAX = 2100;
 /** Default window: the latest five release years, enough to read a trend. */
 export const DEFAULT_YEAR_FROM = YEAR_MAX - 4;
 
@@ -18,7 +21,7 @@ export const DEFAULT_FILTERS: Filters = {
   yearTo: YEAR_MAX,
 };
 
-/** TMDB genre names present in the dataset. */
+/** TMDB genre names present in the dataset (all 20, incl. Foreign). */
 export const GENRES: readonly string[] = [
   "Action",
   "Adventure",
@@ -29,6 +32,7 @@ export const GENRES: readonly string[] = [
   "Drama",
   "Family",
   "Fantasy",
+  "Foreign",
   "History",
   "Horror",
   "Music",
@@ -87,7 +91,9 @@ export function filtersFromParams(params: URLSearchParams): Filters {
       : setYearRange(
           DEFAULT_FILTERS,
           from ?? DEFAULT_FILTERS.yearFrom,
-          to ?? DEFAULT_FILTERS.yearFrom,
+          to ?? DEFAULT_FILTERS.yearTo,
+          YEAR_ABS_MIN,
+          YEAR_ABS_MAX,
         );
 
   return { ...DEFAULT_FILTERS, ...years, genres };

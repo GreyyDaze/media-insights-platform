@@ -25,7 +25,11 @@ SELECT
     round(avg(rating)::numeric, 3)                    AS avg_rating,
     sum(revenue)                                      AS total_revenue,
     round(avg(CASE WHEN revenue > 0
-                   THEN revenue::numeric / budget END), 3) AS avg_roi
+                   THEN revenue::numeric / budget END), 3) AS avg_roi,
+    -- Median: the mean is dominated by a few micro-budget hits (37x vs ~2x).
+    round((percentile_cont(0.5) WITHIN GROUP (
+        ORDER BY CASE WHEN revenue > 0 THEN revenue::numeric / budget END))::numeric, 3)
+        AS median_roi
 FROM banded
 GROUP BY budget_quartile;
 

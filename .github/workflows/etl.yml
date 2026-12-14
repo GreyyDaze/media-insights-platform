@@ -52,7 +52,8 @@ jobs:
           GCP_DATASET: ${{ vars.GCP_DATASET }}
 
       - name: Refresh materialized views
-        run: python -m insights_etl refresh
+        # --concurrently keeps the dashboard readable while the views rebuild.
+        run: python -m insights_etl refresh --concurrently
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GCP_PROJECT: ${{ vars.GCP_PROJECT }}

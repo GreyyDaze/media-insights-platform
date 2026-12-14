@@ -69,7 +69,7 @@ export function TitlesTable({
   return (
     <ChartCard
       title="Top titles"
-      subtitle="Best-reviewed title in every genre"
+      subtitle="Top-rated titles, ranked overall and within each genre"
       isLoading={isLoading}
       error={error}
       isEmpty={rows.length === 0}

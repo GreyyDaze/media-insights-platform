@@ -19,6 +19,7 @@ WITH filtered AS (
 )
 SELECT
     (SELECT count(*) FROM filtered)                                      AS total_titles,
+    (SELECT count(*) FROM filtered WHERE revenue > 0)                     AS titles_with_revenue,
     (SELECT count(DISTINCT g.name) FROM title_genres tg
         JOIN genres g ON g.genre_id = tg.genre_id
         WHERE tg.title_id IN (SELECT title_id FROM filtered)
@@ -30,6 +31,8 @@ SELECT
     -- would otherwise dominate the average.
     (SELECT round(avg(revenue::numeric / NULLIF(budget, 0)), 3) FROM filtered
         WHERE budget >= 1000 AND revenue > 0)                            AS avg_roi,
+    (SELECT count(*) FROM filtered
+        WHERE budget >= 1000 AND revenue > 0)                            AS roi_sample,
     (SELECT g.name FROM title_genres tg
         JOIN genres g ON g.genre_id = tg.genre_id
         JOIN filtered f ON f.title_id = tg.title_id

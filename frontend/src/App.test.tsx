@@ -22,10 +22,12 @@ vi.mock("@/api/hooks", () => hooks);
 
 const overview: Overview = {
   total_titles: 20000,
+  titles_with_revenue: 9000,
   total_genres: 19,
   total_revenue: 1_190_316_661_877,
   avg_rating: 6.5,
   avg_roi: 1.54,
+  roi_sample: 1500,
   top_genre: "Romance",
   latest_release_year: 2017,
 };
@@ -115,7 +117,7 @@ describe("App", () => {
 
   it("renders the composition and seasonality panels", () => {
     renderAt("/composition");
-    expect(screen.getByRole("region", { name: "Market share" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Genre mix" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Budget cohorts" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Seasonality" })).toBeInTheDocument();
   });

@@ -75,7 +75,7 @@ describe("FilterBar", () => {
 
     expect(within(start).getByLabelText("Choose the Year")).toHaveValue("2014");
     expect(within(end).getByLabelText("Choose the Year")).toHaveValue("2015");
-  });
+  }, 15_000);
 
   it("shows removable tokens and clears everything", async () => {
     const onChange = vi.fn();

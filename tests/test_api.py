@@ -109,6 +109,7 @@ def test_seasonal_has_twelve_months(api):
     assert body["row_count"] == 12
     assert body["columns"] == [
         "month", "releases", "total_revenue", "avg_revenue", "titles_with_revenue", "avg_roi",
+        "median_roi",
     ]
 
 

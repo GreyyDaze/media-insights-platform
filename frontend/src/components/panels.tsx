@@ -29,8 +29,8 @@ export function MarketSharePanel({ filters }: { filters: Filters }): ReactNode {
   );
 }
 
-export function SeasonalPanel({ filters }: { filters: Filters }): ReactNode {
-  const query = useSeasonal(filters);
+export function SeasonalPanel(): ReactNode {
+  const query = useSeasonal();
   return (
     <SeasonalHeatmap
       dataset={query.data}
@@ -40,8 +40,8 @@ export function SeasonalPanel({ filters }: { filters: Filters }): ReactNode {
   );
 }
 
-export function BudgetPanel({ filters }: { filters: Filters }): ReactNode {
-  const query = useBudgetCohorts(filters);
+export function BudgetPanel(): ReactNode {
+  const query = useBudgetCohorts();
   return (
     <BudgetCohortChart
       dataset={query.data}

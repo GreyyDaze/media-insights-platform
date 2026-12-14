@@ -46,7 +46,7 @@ function CohortTooltip({ active, label, payload }: CohortTooltipProps) {
       <p className="text-xs font-semibold text-foreground">{label}</p>
       <p className="mt-1.5 text-sm font-semibold tabular-nums text-primary">
         {formatRoi(Number(entry.avg_roi ?? 0))}
-        <span className="ml-1 text-[11px] font-normal text-muted-foreground">avg ROI</span>
+        <span className="ml-1 text-[11px] font-normal text-muted-foreground">median ROI</span>
       </p>
       {entry.titles ? (
         <p className="mt-1 text-[11px] text-muted-foreground">{entry.titles} titles</p>
@@ -65,7 +65,8 @@ export function BudgetCohortChart({
     const quartile = asNumber(record.budget_quartile);
     return {
       quartile: QUARTILE_LABELS[quartile - 1] ?? `Q${quartile}`,
-      avg_roi: asNumber(record.avg_roi),
+      // Median is the typical return; the mean is outlier-driven.
+      avg_roi: asNumber(record.median_roi ?? record.avg_roi),
       titles: asString(record.titles),
     };
   });
@@ -74,7 +75,7 @@ export function BudgetCohortChart({
   return (
     <ChartCard
       title="Budget cohorts"
-      subtitle="How average return changes with budget size"
+      subtitle="How the typical return changes with budget size"
       isLoading={isLoading}
       error={error}
       isEmpty={data.length === 0}

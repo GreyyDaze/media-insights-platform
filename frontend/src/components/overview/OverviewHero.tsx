@@ -20,18 +20,34 @@ function Skeleton({ className }: { className?: string }) {
   return <div className={cn("animate-pulse rounded bg-muted", className)} aria-hidden="true" />;
 }
 
+function isCurrentYear(year: number): boolean {
+  return year === new Date().getFullYear();
+}
+
 function contextLine(overview: Overview): string {
   const parts: string[] = [];
   if (overview.total_titles > 0 && overview.total_revenue > 0) {
+    // Divide by titles that actually report revenue; dividing by every title
+    // understates the average ~5x because most titles have no revenue figure.
+    const reporting = overview.titles_with_revenue > 0 ? overview.titles_with_revenue : overview.total_titles;
     parts.push(
-      `An average of ${formatCurrencyCompact(overview.total_revenue / overview.total_titles)} per title`,
+      `An average of ${formatCurrencyCompact(overview.total_revenue / reporting)} revenue per title that reports revenue`,
     );
   }
   if (overview.avg_roi > 0) {
-    parts.push(`returning ${formatRoi(overview.avg_roi, overview.avg_roi >= 10 ? 1 : 2)} on average`);
+    const multiple = formatRoi(overview.avg_roi, overview.avg_roi >= 10 ? 1 : 2);
+    parts.push(
+      overview.roi_sample > 0
+        ? `${multiple} revenue per dollar of budget, on average across ${formatInt(overview.roi_sample)} titles with both figures`
+        : `${multiple} revenue per dollar of budget, on average`,
+    );
   }
   if (overview.latest_release_year) {
-    parts.push(`includes releases through ${overview.latest_release_year}`);
+    parts.push(
+      isCurrentYear(overview.latest_release_year)
+        ? `${overview.latest_release_year} is year to date`
+        : `includes releases through ${overview.latest_release_year}`,
+    );
   }
   return parts.length > 0 ? `${parts.join(" · ")}.` : "";
 }
@@ -79,7 +95,7 @@ export function OverviewHero({ overview, isLoading, error }: OverviewHeroProps) 
             <p className="figure-display mt-5 text-7xl sm:text-[80px]">
               {formatCurrencyCompact(overview.total_revenue)}
             </p>
-            <p className="mt-4 max-w-[52ch] text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-4 max-w-[58ch] text-sm leading-relaxed text-muted-foreground">
               {contextLine(overview)}
             </p>
           </>
@@ -104,18 +120,24 @@ export function OverviewHero({ overview, isLoading, error }: OverviewHeroProps) 
             <>
               <Metric
                 label="Titles"
-                hint={`Released${overview.latest_release_year ? ` through ${overview.latest_release_year}` : ""}`}
+                hint={
+                  overview.latest_release_year
+                    ? isCurrentYear(overview.latest_release_year)
+                      ? `Released through ${overview.latest_release_year} (year to date)`
+                      : `Released through ${overview.latest_release_year}`
+                    : "In the selected range"
+                }
                 value={formatInt(overview.total_titles)}
                 valueClassName="text-[26px] font-semibold tracking-[-0.02em]"
               />
               <Metric
                 label="Average ROI"
-                hint={`Average rating ${formatDecimal(overview.avg_rating, 1)} / 10`}
+                hint={`Audience rating ${formatDecimal(overview.avg_rating, 1)} / 10 on average`}
                 value={formatRoi(overview.avg_roi, overview.avg_roi >= 10 ? 1 : 2)}
                 valueClassName="text-[26px] font-semibold tracking-[-0.02em]"
               />
               <Metric
-                label="Leading genre"
+                label="Most-released genre"
                 hint={
                   overview.total_genres === 1
                     ? "Across 1 genre"
@@ -128,6 +150,15 @@ export function OverviewHero({ overview, isLoading, error }: OverviewHeroProps) 
           )
         )}
       </dl>
+
+      <p className="border-t px-6 py-3 text-[11px] leading-relaxed text-muted-foreground sm:px-8">
+        Revenue and budgets are as reported and can be missing
+        {overview && overview.total_titles > 0
+          ? ` (revenue is reported for ${formatInt(overview.titles_with_revenue)} of ${formatInt(overview.total_titles)} titles)`
+          : ""}
+        ; the average return uses only titles with both figures. Ratings are audience scores,
+        and a title can count in more than one genre.
+      </p>
     </section>
   );
 }

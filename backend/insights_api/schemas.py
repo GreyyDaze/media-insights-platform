@@ -25,10 +25,12 @@ class DataSet(BaseModel):
 
 class OverviewResponse(BaseModel):
     total_titles: int
+    titles_with_revenue: int = 0
     total_genres: int
     total_revenue: float
     avg_rating: float | None
     avg_roi: float | None
+    roi_sample: int = 0
     top_genre: str | None
     latest_release_year: int | None = None
 

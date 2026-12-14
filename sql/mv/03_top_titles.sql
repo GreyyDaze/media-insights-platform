@@ -3,6 +3,10 @@
 -- from topping the charts, plus CTE + HAVING (genre must be well populated)
 -- and two window ranks (ROW_NUMBER within genre, RANK overall).
 --
+-- No LIMIT here: a global row cap silently starves small genres (a 1,000-row
+-- cap left Documentary with 1 of its 372 eligible titles). Consumers page and
+-- limit per request instead.
+--
 -- weighted = v/(v+m) * rating + m/(v+m) * mean_rating
 -- where m = 1000 votes of prior weight. A 9.1 on 475 votes lands around 6.9,
 -- behind an 8.5 on 25,000 votes, which is how a credible "best title" list
@@ -57,8 +61,6 @@ SELECT
         ORDER BY s.weighted_rating DESC, s.vote_count DESC
     ) AS global_rank
 FROM scored s
-JOIN well_populated_genres w ON w.genre = s.genre
-ORDER BY s.weighted_rating DESC, s.vote_count DESC
-LIMIT 1000;
+JOIN well_populated_genres w ON w.genre = s.genre;
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_mv_top_titles ON mv_top_titles (genre, title_id);

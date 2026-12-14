@@ -7,6 +7,8 @@ import {
   resetFilters,
   setYearRange,
   toggleGenre,
+  YEAR_ABS_MAX,
+  YEAR_ABS_MIN,
   YEAR_MAX,
   YEAR_MIN,
   filtersFromParams,
@@ -64,11 +66,11 @@ describe("filtersFromParams", () => {
   });
 
   it("clamps years into the supported range", () => {
-    const params = new URLSearchParams("year_from=1800&year_to=2099");
+    const params = new URLSearchParams("year_from=1700&year_to=2200");
     expect(filtersFromParams(params)).toEqual({
       genres: [],
-      yearFrom: YEAR_MIN,
-      yearTo: YEAR_MAX,
+      yearFrom: YEAR_ABS_MIN,
+      yearTo: YEAR_ABS_MAX,
     });
   });
 });

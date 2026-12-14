@@ -84,24 +84,21 @@ export function useMarketShare(
   });
 }
 
-export function useSeasonal(
-  filters: Filters,
-  options: QueryOptions = {},
-): UseQueryResult<DataSet> {
+export function useSeasonal(options: QueryOptions = {}): UseQueryResult<DataSet> {
+  // No genre/year filtering on this endpoint: the view is aggregated over all
+  // releases, so the query key must not pretend filters change the result.
   return useQuery({
-    queryKey: [...queryKeys.seasonal, filters],
+    queryKey: queryKeys.seasonal,
     queryFn: () => apiGet<DataSet>("/api/trends/seasonal"),
     staleTime: STALE_TIME,
     enabled: options.enabled ?? true,
   });
 }
 
-export function useBudgetCohorts(
-  filters: Filters,
-  options: QueryOptions = {},
-): UseQueryResult<DataSet> {
+export function useBudgetCohorts(options: QueryOptions = {}): UseQueryResult<DataSet> {
+  // Same as useSeasonal: the endpoint takes no genre/year filters.
   return useQuery({
-    queryKey: [...queryKeys.budgetCohorts, filters],
+    queryKey: queryKeys.budgetCohorts,
     queryFn: () => apiGet<DataSet>("/api/overview/budget-cohorts"),
     staleTime: STALE_TIME,
     enabled: options.enabled ?? true,

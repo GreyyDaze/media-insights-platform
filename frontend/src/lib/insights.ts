@@ -41,10 +41,10 @@ export function genreRoiInsight(dataset?: DataSet): string | null {
   if (ranked.length === 0) return null;
   const [best] = ranked;
   if (ranked.length === 1) {
-    return `${best.name} averages ${roi(best.mean)} ROI across the selected years.`;
+    return `In this range, ${best.name} films return about ${roi(best.mean)} per dollar spent.`;
   }
   const worst = ranked[ranked.length - 1];
-  return `${best.name} averages the highest ROI (${roi(best.mean)}), ahead of ${worst.name} at ${roi(worst.mean)}.`;
+  return `${best.name} has the highest average yearly median return (${roi(best.mean)} per dollar spent), ahead of ${worst.name} at ${roi(worst.mean)}.`;
 }
 
 /**
@@ -70,7 +70,7 @@ export function genreFocusNote(dataset?: DataSet, genre?: string): string | null
     return `${genre} sits at ${roi(peakValue)} in ${peakYear}.`;
   }
   if (peakYear === latestYear) {
-    return `${genre} has climbed to a ${roi(peakValue)} median — its best year on record (${latestYear}).`;
+    return `${genre} is at its best in this range: ${roi(peakValue)} per dollar spent in ${latestYear}.`;
   }
   return `${genre} peaked at ${roi(peakValue)} in ${peakYear}; ${roi(latestValue)} by ${latestYear}.`;
 }
@@ -106,10 +106,10 @@ export function convergenceInsight(dataset?: DataSet): string | null {
   const recent = meanSpread(2000, maxYear);
   if (early === null || recent === null || early <= 0 || recent < 0) return null;
   if (recent < early * 0.6) {
-    return `Genres converged: the gap between best and worst narrowed from ${roi(early)} on average through 1985 to ${roi(recent)} in the 2000s.`;
+    return `Genres converged: the gap between best and worst narrowed from ${roi(early)} on average through 1985 to ${roi(recent)} since 2000.`;
   }
   if (recent > early * 1.4) {
-    return `Genres diverged: the gap between best and worst widened from ${roi(early)} on average through 1985 to ${roi(recent)} in the 2000s.`;
+    return `Genres diverged: the gap between best and worst widened from ${roi(early)} on average through 1985 to ${roi(recent)} since 2000.`;
   }
   return null;
 }
@@ -152,60 +152,63 @@ export function marketShareInsight(dataset?: DataSet): string | null {
       names.length > 3
         ? `${names.length} genres`
         : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-    return `${list} each hold ${formatPercent(topPct)} of ${latestYear} releases.`;
+    return `${list} each hold ${formatPercent(topPct)} of ${latestYear} genre tags.`;
   }
 
   const second = latest[1];
-  const lead = `${asString(top.genre)} holds ${formatPercent(topPct)} of ${latestYear} releases`;
+  const lead = `${asString(top.genre)} holds ${formatPercent(topPct)} of ${latestYear} genre tags`;
   return second
     ? `${lead}, ahead of ${asString(second.genre)} at ${formatPercent(asNumber(second.market_share_pct))}.`
     : `${lead}.`;
 }
 
-/** Seasonality: the strongest and weakest release months by average ROI. */
+/** Seasonality: the strongest and weakest release months by median ROI. */
 export function seasonalInsight(dataset?: DataSet): string | null {
-  const rows = toRecords(dataset).filter((row) => asNumber(row.avg_roi) > 0);
+  const rows = toRecords(dataset)
+    .map((row) => ({ row, value: row.median_roi ?? row.avg_roi }))
+    .filter(({ value }) => value !== null && value !== undefined && asNumber(value) > 0)
+    .map(({ row, value }) => ({ row, value: asNumber(value) }));
   if (rows.length < 2) return null;
 
-  const sorted = [...rows].sort((a, b) => asNumber(b.avg_roi) - asNumber(a.avg_roi));
+  const sorted = [...rows].sort((a, b) => b.value - a.value);
   const best = sorted[0];
   const worst = sorted[sorted.length - 1];
-  return `${monthLabel(asNumber(best.month))} releases return the most on average (${roi(
-    asNumber(best.avg_roi),
-  )}), versus ${roi(asNumber(worst.avg_roi))} in ${monthLabel(asNumber(worst.month))}.`;
+  return `${monthLabel(asNumber(best.row.month))} releases return the most on average (${roi(
+    best.value,
+  )}), versus ${roi(worst.value)} in ${monthLabel(asNumber(worst.row.month))}.`;
 }
 
 const QUARTILE_NAMES = ["lowest budgets", "Q2 budgets", "Q3 budgets", "highest budgets"];
 
 /** Budget cohorts: does spending more actually buy a better return? */
 export function budgetCohortInsight(dataset?: DataSet): string | null {
-  const rows = toRecords(dataset).filter((row) => asNumber(row.avg_roi) > 0);
+  const rows = toRecords(dataset).filter((row) => {
+    const value = row.median_roi ?? row.avg_roi;
+    return value !== null && value !== undefined && asNumber(value) > 0;
+  });
   if (rows.length === 0) return null;
 
   const byQuartile = [...rows].sort(
-    (a, b) => asNumber(b.avg_roi) - asNumber(a.avg_roi),
+    (a, b) =>
+      asNumber(b.median_roi ?? b.avg_roi) - asNumber(a.median_roi ?? a.avg_roi),
   );
   const best = byQuartile[0];
   const quartile = asNumber(best.budget_quartile);
   const label = QUARTILE_NAMES[quartile - 1] ?? `budget group ${quartile}`;
-  return `${label[0].toUpperCase()}${label.slice(1)} earn the best average ROI (${roi(
-    asNumber(best.avg_roi),
+  return `${label[0].toUpperCase()}${label.slice(1)} earn the best typical ROI (${roi(
+    asNumber(best.median_roi ?? best.avg_roi),
   )}) of the four groups.`;
 }
 
-/** Top titles: the single highest-rated title currently in view. */
+/** Top titles: the highest-rated title currently in view. */
 export function topTitlesInsight(dataset?: DataSet): string | null {
   const rows = toRecords(dataset).filter((row) => asString(row.title));
   if (rows.length === 0) return null;
 
-  const years = rows.map((row) => asNumber(row.release_year)).filter((year) => year > 0);
-  if (years.length === 0) return null;
-  const latestYear = Math.max(...years);
-  const inLatestYear = rows.filter((row) => asNumber(row.release_year) === latestYear);
   const score = (row: Row) => asNumber(row.weighted_rating) || asNumber(row.rating);
-  const best = [...inLatestYear].sort((a, b) => score(b) - score(a))[0];
-  return `In ${latestYear}, ${asString(best.title)} is the highest-rated title at ${formatDecimal(
+  const best = [...rows].sort((a, b) => score(b) - score(a))[0];
+  return `Among the titles shown, ${asString(best.title)} leads: ${formatDecimal(
     asNumber(best.rating),
     1,
-  )}/10, with ${formatInt(asNumber(best.vote_count))} votes.`;
+  )}/10 from ${formatInt(asNumber(best.vote_count))} votes.`;
 }

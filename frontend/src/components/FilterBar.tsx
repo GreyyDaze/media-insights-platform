@@ -9,6 +9,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   activeFilterCount,
+  DEFAULT_FILTERS,
   resetFilters,
   setYearRange,
   toggleGenre,
@@ -150,7 +151,8 @@ function GenreSelect({ filters, onChange }: FilterBarProps): ReactNode {
 }
 
 function ActiveTokens({ filters, onChange }: FilterBarProps): ReactNode {
-  const yearActive = filters.yearFrom !== YEAR_MIN || filters.yearTo !== YEAR_MAX;
+  const yearActive =
+    filters.yearFrom !== DEFAULT_FILTERS.yearFrom || filters.yearTo !== DEFAULT_FILTERS.yearTo;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -182,7 +184,9 @@ function ActiveTokens({ filters, onChange }: FilterBarProps): ReactNode {
             size="icon"
             aria-label="Remove release year filter"
             className="size-5 rounded-sm hover:bg-secondary"
-            onClick={() => onChange(setYearRange(filters, YEAR_MIN, YEAR_MAX))}
+            onClick={() =>
+              onChange({ ...filters, yearFrom: DEFAULT_FILTERS.yearFrom, yearTo: DEFAULT_FILTERS.yearTo })
+            }
           >
             <X className="size-3" />
           </Button>

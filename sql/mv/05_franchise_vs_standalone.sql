@@ -1,7 +1,10 @@
 -- mv_franchise_vs_standalone  |  endpoint: /api/overview/franchise-vs-standalone
 -- Technique: CTE + self-join (titles joined to a company-level aggregate derived
 -- from titles) + conditional label + grouped comparison.
--- A "franchise" here is a production company with >= 3 titles.
+-- NOTE ON NAMING: this does not identify real franchises (no collection data).
+-- It segments titles by the size of their production company: a studio with
+-- >= 3 titles in the catalogue vs a smaller one. Segments are named for what
+-- they measure so the label cannot be read as "franchise".
 
 DROP MATERIALIZED VIEW IF EXISTS mv_franchise_vs_standalone CASCADE;
 
@@ -21,8 +24,8 @@ segmented AS (
         t.budget,
         t.revenue,
         CASE
-            WHEN cs.title_count >= 3 THEN 'franchise'
-            ELSE 'standalone'
+            WHEN cs.title_count >= 3 THEN 'multi_title_studio'
+            ELSE 'small_studio'
         END AS segment
     FROM titles t
     JOIN company_stats cs ON cs.company = t.production_company
@@ -37,7 +40,10 @@ SELECT
     -- Budgets below $1,000 are data-entry noise (revenue / 1 dollar) that
     -- would otherwise dominate the segment average ROI.
     round(avg(CASE WHEN budget >= 1000 AND revenue > 0
-                   THEN revenue::numeric / budget END), 3) AS avg_roi
+                   THEN revenue::numeric / budget END), 3) AS avg_roi,
+    round((percentile_cont(0.5) WITHIN GROUP (
+        ORDER BY CASE WHEN budget >= 1000 AND revenue > 0
+                      THEN revenue::numeric / budget END))::numeric, 3) AS median_roi
 FROM segmented
 GROUP BY segment;
 

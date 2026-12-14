@@ -25,11 +25,11 @@ export function CompositionPage({ filters, onChange }: CompositionPageProps): Re
           <MarketSharePanel filters={filters} />
         </LazySection>
         <LazySection>
-          <BudgetPanel filters={filters} />
+          <BudgetPanel />
         </LazySection>
       </div>
       <LazySection>
-        <SeasonalPanel filters={filters} />
+        <SeasonalPanel />
       </LazySection>
     </>
   );

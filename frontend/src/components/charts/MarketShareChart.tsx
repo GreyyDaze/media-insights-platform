@@ -75,8 +75,7 @@ function ShareTooltip({
   );
 }
 
-/** Each genre's share of releases per year (stacked area chart). */
-export function MarketShareChart({
+/** Each genre's share of the year's genre tags (stacked area chart). */export function MarketShareChart({
   dataset,
   isLoading = false,
   error = null,
@@ -96,8 +95,8 @@ export function MarketShareChart({
 
   return (
     <ChartCard
-      title="Market share"
-      subtitle="Share of releases by genre, per year"
+      title="Genre mix"
+      subtitle="Each genre's share of the year's genre tags"
       isLoading={isLoading}
       error={error}
       isEmpty={data.length === 0}

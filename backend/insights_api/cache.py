@@ -62,9 +62,15 @@ def build_cache(settings: ApiSettings) -> Cache:
 
 
 def cache_key(path: str, params: dict[str, Any]) -> str:
-    """Stable cache key from a request path and its query parameters."""
+    """Stable cache key from a request path and its query parameters.
+
+    The ``vN`` namespace MUST be bumped whenever a cached response shape or
+    computation changes: Redis survives deployments, so without this an old
+    payload can be served to new code (it once served ``roi_sample: 0`` after
+    a deploy changed the overview query).
+    """
     encoded = json.dumps(params, sort_keys=True, default=str)
-    return f"insights:v1:{path}?{encoded}"
+    return f"insights:v2:{path}?{encoded}"
 
 
 def get_or_set(

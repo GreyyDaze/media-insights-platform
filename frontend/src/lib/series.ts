@@ -42,7 +42,9 @@ export function pivotSeries(records: Row[], options: PivotOptions): SeriesData {
     const rawX = record[xKey];
     const x = xIsNumeric ? asNumber(rawX) : asString(rawX);
     const row = byX.get(x) ?? { x };
-    row[group] = asNumber(record[valueKey]);
+    const raw = record[valueKey];
+    // Missing values stay missing (a gap), never a fake 0 on the line.
+    if (raw !== null && raw !== undefined) row[group] = asNumber(raw);
     byX.set(x, row);
   }
 

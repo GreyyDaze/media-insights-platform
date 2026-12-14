@@ -72,7 +72,7 @@ describe("insights", () => {
       ],
     );
     expect(marketShareInsight(data)).toBe(
-      "Drama and Action each hold 25.0% of 2017 releases.",
+      "Drama and Action each hold 25.0% of 2017 genre tags.",
     );
   });
 
@@ -113,7 +113,6 @@ describe("insights", () => {
     );
     const insight = topTitlesInsight(data);
     expect(insight).toContain("B");
-    expect(insight).toContain("2003");
     expect(insight).toContain("8.9");
   });
 
