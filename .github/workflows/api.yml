@@ -31,6 +31,19 @@ jobs:
     name: Build image & smoke-test /api/health
     runs-on: ubuntu-latest
     services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: smoke
+          POSTGRES_PASSWORD: smoke
+          POSTGRES_DB: smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U smoke -d smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
       redis:
         image: redis:7
         ports:
@@ -47,9 +60,8 @@ jobs:
         run: docker build -f backend/Dockerfile -t insights-api:ci .
 
       # The API fails fast at startup if Redis or the LLM key are missing, so
-      # provide a local Redis and dummy values. The database stays unreachable:
-      # /api/health still returns 200 (status "degraded"), which is enough to
-      # prove the image builds and the app boots.
+      # provide a local Redis, the dummy key and a real Postgres. /api/health
+      # then returns 200 with database and cache both up.
       - name: Start container
         run: |
           docker run -d --name insights-api --network host \
