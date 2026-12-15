@@ -86,21 +86,83 @@ Try the main workflows:
 
 ## 5. Architecture
 
-React + TypeScript on Vercel talking to a FastAPI service on FastAPI Cloud,
-with PostgreSQL (Neon) + Redis (Upstash) behind it and an optional BigQuery
-warehouse fed by the ETL.
+The platform uses a layered architecture that separates data ingestion,
+analytical processing, API access and presentation.
 
 ```
-frontend (React) ──REST──► API (FastAPI) ──SQL──► PostgreSQL + Redis
-                                              ▲
-                               ETL pipeline ──┘  (Kaggle / TMDB / synthetic)
+                    DATA SOURCES
+        Kaggle Movies Dataset · TMDB API · synthetic
+                        │
+                        ▼
+                 ETL PIPELINE
+        Extract · Transform · Validate
+        (dedupe, referential integrity,
+         canonical contract, quality report)
+                        │
+                        ▼
+                   PostgreSQL
+        Normalized tables: titles, genres,
+        title_genres, credits, sync_state
+                        │
+                        ▼
+             ANALYTICAL SQL LAYER
+              8 Materialized Views
+        (ROI, budget cohorts, seasonality,
+         genre mix, rankings, studio segments)
+                        │
+                        ▼
+┌─────────────────────────────────────────┐
+│              FASTAPI BACKEND            │
+│                                         │
+│  Analytics API        Ask AI            │
+│  Parameterized SQL    NL → SQL           │
+│  Redis cache          SQL guardrails     │
+│  Read-only txn        Read-only execution│
+│                       pgvector RAG      │
+└────────────────────┬────────────────────┘
+                     │ REST API (JSON)
+                     ▼
+┌─────────────────────────────────────────┐
+│           REACT + TYPESCRIPT            │
+│                                         │
+│  KPI Dashboard · Charts · Filters (URL) │
+│  Genre Analysis · Top Titles · Ask AI    │
+└─────────────────────────────────────────┘
+
+Optional: BigQuery warehouse for full-grain raw data and dimensions.
 ```
 
-Full design, API surface, database structure, directory tree and technical
-decisions: [`docs/architecture.md`](docs/architecture.md).
+**How the layers interact**
 
-**Deployment:** Frontend hosted on Vercel, API on FastAPI Cloud, PostgreSQL on
-Neon, and Redis on Upstash. Cold starts may occur.
+- **Frontend:** the dashboard calls the API through TanStack Query; filter
+  state (genre, year range) lives in the URL, so every panel's query key -- and
+  every shared link -- reflects exactly what is on screen.
+- **Backend:** FastAPI validates query parameters (typed, bounded), then
+  `query_view()` binds values as parameters and restricts identifiers to a
+  per-view whitelist. Responses pass through the Redis cache; Ask runs the
+  guarded NL→SQL pipeline in a read-only transaction.
+- **Database:** PostgreSQL stores the normalized tables; the 8 materialized
+  views precompute the analytics so requests are simple scans; Redis caches
+  responses and the Ask rate-limit counters.
+- **Data pipeline:** the Kaggle seed loads the catalogue in bulk, the monthly
+  TMDB sync upserts only changed titles, and the views are refreshed
+  concurrently afterwards.
+- **AI pipeline:** question → semantic layer → metadata retrieval → LLM
+  (strict JSON) → sqlglot guardrails → read-only execution → grounded summary
+  → deterministic confidence.
+
+**Deployment**
+
+| Component | Technology | Hosting |
+|---|---|---|
+| Frontend | React, TypeScript, Vite | Vercel |
+| Backend | Python, FastAPI | FastAPI Cloud |
+| Database | PostgreSQL | Neon |
+| Cache | Redis | Upstash |
+| Warehouse | BigQuery | Google Cloud |
+
+For implementation details, database structure, API endpoints, request flows
+and technical decisions, see [`docs/architecture.md`](docs/architecture.md).
 
 ## 6. Data Pipeline
 
