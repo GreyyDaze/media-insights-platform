@@ -95,7 +95,9 @@ instead of running a malformed query. `model_confidence` is accepted but ignored
 - subquery nesting is bounded.
 
 It is *defense in depth*: the executor additionally runs every query in a
-`READ ONLY` transaction with a statement timeout.
+`READ ONLY` transaction with a statement timeout, and `/api/ask` is rate
+limited per client IP (Redis fixed window) because it calls an LLM and can scan
+the BigQuery warehouse. Responses are cached per question where configured.
 
 ## 7. Deterministic confidence
 
