@@ -1,134 +1,150 @@
 # 🎬 Media Insights Platform
 
-Read-only analytical dashboard over ~26M entertainment-industry records, with
-AI-assisted natural-language querying.
+An analytical dashboard that helps entertainment teams decide **which genres,
+budgets and release months actually return money** -- with an AI copilot that
+answers questions in plain English, backed by the database rather than the
+model.
 
-**Status:** data foundation, analytical SQL layer (8 materialized views),
-read-only FastAPI service with Redis caching, React + TypeScript dashboard,
-real-data ingestion (Kaggle bulk seed + incremental TMDB sync), and a grounded
-AI "Ask" pipeline are all built and deployed.
+[Live app](https://media-insights-platform.vercel.app) ·
+[API docs](https://media-insights-platform-backend.fastapicloud.dev/docs) ·
+[Source](https://github.com/GreyyDaze/media-insights-platform)
 
 ---
 
 ## 1. Overview
 
-Media Insights Platform turns a movie/TV catalogue into portfolio decisions:
-which genres return capital, whether bigger budgets buy better returns, when to
-release, and which titles are credible. It is built for entertainment
-executives, analysts and producers who need evidence before a greenlight
-decision -- and for anyone evaluating how a data-intensive product is
-engineered end to end.
+Streaming and studio teams sit on huge catalogues but still argue from
+anecdotes: *"horror is hot"*, *"big budgets always win"*. This platform turns the
+catalogue into evidence: which genres return capital, whether spending more
+buys a better return, which months produce the best returns, and which titles
+are credible.
 
-It ingests public catalogue data, models it in PostgreSQL, precomputes the
-analytics in SQL, serves them through a typed read-only API, visualizes them in
-a React dashboard, and lets analysts ask questions in plain English -- with the
-database, never the model, as the source of truth.
+**What decisions it supports**
 
-## 2. Key Features
+- Where to put the next production budget (genre + budget band).
+- When to release (seasonality of return).
+- Whether a studio's size actually predicts performance.
+- Quick due diligence on a title, director or genre before a meeting.
 
-**Dashboard**
-- KPI hero: total revenue, titles, average ROI, average rating, most-released genre
-- Genre ROI explorer: per-genre median return over time, focus/pin comparison, peak markers
-- Budget cohorts: return by studio-budget quartile (mean *and* median)
-- Genre mix: each genre's share of the year's genre tags, stacked to 100%
-- Seasonality: median ROI by release month
-- Studio segments: multi-title studios vs small companies
-- Top-titles table: Bayesian-weighted ranking, sortable, paginated
-- Cross-filtering by genre and year range, shareable via URL
+**Who it is for**
 
-**API & data**
-- 12 read-only endpoints over 8 analytical materialized views
-- Redis response cache and per-IP rate limiting
-- ETL: Kaggle bulk seed, incremental TMDB sync, optional BigQuery warehouse
-- Full-grain data quality report (dedupe, referential integrity, contract enforcement)
+- **Product users** -- executives, analysts, producers and development teams
+  making greenlight or investment calls.
+- **Technical reviewers** -- founders, hiring managers and engineers evaluating
+  how it is built. Start with [`docs/architecture.md`](docs/architecture.md).
 
-**Ask AI**
-- Natural language → SQL → real rows → grounded summary
-- Semantic layer, RAG over metadata only, strict JSON output
-- sqlglot guardrails, read-only execution, deterministic confidence badge
+> **Read this before interpreting any ROI number:** budget and revenue are
+> self-reported and often missing. Only ~20% of titles report revenue, so ROI
+> means *"return among titles that report both figures"*, not a return for the
+> whole catalogue. Ratings are TMDB audience scores. The dashboard shows these
+> caveats next to the numbers.
 
-## 3. How It Works
+## 2. Demo
 
-```
-extract ─► transform ─► load ─► materialized views ─► API ─► dashboard
-                                                         └─► Ask (NL→SQL)
-```
+The live app: **[media-insights-platform.vercel.app](https://media-insights-platform.vercel.app)**
 
-1. **Ingest** catalogue data from Kaggle (bulk) or TMDB (incremental), or the
-   offline synthetic generator.
-2. **Transform** into five normalized tables with a quality report.
-3. **Load** into PostgreSQL (serving) and optionally BigQuery (warehouse).
-4. **Precompute** 8 analytical views so the dashboard stays interactive.
-5. **Serve** through FastAPI with caching, whitelisted parameterized SQL and a
-   guarded NL→SQL assistant.
-6. **Visualize** in React with filter state in the URL.
+![Overview dashboard](docs/screenshots/overview.png)
 
-## 4. Architecture
+*Overview: total revenue, titles, average ROI, the most-released genre, and the
+genre ROI explorer with per-genre medians and focus chips.*
 
-React + TypeScript (Vite) on Vercel ─► FastAPI on FastAPI Cloud ─► PostgreSQL
-(Neon) + Redis (Upstash), with an optional BigQuery warehouse fed by the ETL.
+![Composition page](docs/screenshots/composition.png)
 
-```
-media-insights-platform/
-├── pipeline/            # Python ETL + analytics package (insights_etl)
-├── backend/             # FastAPI service (insights_api) + Dockerfile
-│   └── insights_api/
-│       └── services/nl2sql/   # semantic layer, RAG, generation, guardrails
-├── frontend/            # React + TypeScript dashboard (Vite)
-├── sql/
-│   ├── ddl/             # Postgres base schema
-│   └── mv/              # 8 analytical materialized views
-├── docs/                # architecture, data pipeline, AI analytics, evaluation
-├── tests/               # pytest suite
-├── docker-compose.yml   # local dev: Postgres + Redis + API
-└── Makefile             # local dev tasks
-```
+*Composition: genre mix per year, budget cohorts, and seasonality.*
 
-Full design, API surface, database structure and technical decisions:
-[`docs/architecture.md`](docs/architecture.md).
+A 3-minute walkthrough of the flow:
 
-## 5. Data Pipeline
+1. Open the app -- the KPI hero summarizes the latest five years.
+2. Pick a genre or a year range -- every panel refetches and the URL updates so
+   the view is shareable.
+3. Scroll -- the genre ROI explorer lets you pin genres and shows each one's peak.
+4. Ask a question in the **Ask** tab, e.g. *"which genres have the best roi"* --
+   you get the SQL it ran, the rows, a summary and a confidence badge. Ask
+   something unsafe (*"drop the titles table"*) and it is rejected cleanly.
 
-- **Sources:** Kaggle Movies Dataset (bulk seed), TMDB API (incremental sync),
-  synthetic generator (offline dev only -- never an automatic fallback).
-- **Transform:** defensive parsing, dedupe, referential-integrity filtering, a
-  canonical table contract and a quality report.
-- **Load:** transactional `COPY` into Postgres; per-title upserts for sync;
-  full-grain raw + dimensions to BigQuery when configured.
-- **Analytics:** 8 materialized views covering window functions, CTEs,
-  ordered-set aggregates, conditional aggregation, self-joins and `NTILE`,
-  refreshed `CONCURRENTLY` so refreshes never block the dashboard.
+## 3. Key Features
 
-Details: [`docs/data-pipeline.md`](docs/data-pipeline.md).
+**For analysts**
+- Headline KPIs (revenue, titles, average ROI, rating, leading genre)
+- Genre ROI over time, with median returns and peak markers
+- Budget cohorts -- does spending more buy a better return?
+- Genre mix and release seasonality
+- Top-rated titles, ranked overall and within each genre
+- Director career trajectories
+- Filters by genre and year, shareable via URL
 
-## 6. AI Analytics
+**For AI users**
+- Ask in plain English; get SQL, rows, a summary and a confidence level
+- Answers are always grounded in real query results -- the model never states
+  a number it did not read from the database
+- Unsafe or malformed queries are rejected before they reach the database
 
-Ask AI translates, never answers:
+**For engineers**
+- Read-only API, parameterized and allow-listed SQL, read-only transactions
+- Redis caching and per-client rate limiting
+- ETL with a data-quality report, incremental TMDB sync, optional BigQuery
+- CI runs the unit and integration suites against a real Postgres
+
+## 4. How It Works
+
+1. **Ingest** public catalogue data (Kaggle bulk seed, monthly TMDB updates,
+   or an offline synthetic set).
+2. **Clean and model** it into a small normalized schema, with a quality report.
+3. **Precompute** the analytics in SQL so the dashboard stays interactive.
+4. **Serve** them through a read-only API with caching.
+5. **Show** them in a React dashboard -- and let **Ask** translate a question
+   into guarded SQL, run it, and summarize the real rows.
+
+## 5. Architecture
+
+React + TypeScript on Vercel talking to a FastAPI service on FastAPI Cloud,
+with PostgreSQL (Neon) + Redis (Upstash) behind it and an optional BigQuery
+warehouse fed by the ETL.
 
 ```
-question → semantic layer → RAG (metadata only) → LLM (strict JSON)
-        → sqlglot guardrails → read-only execution → grounded summary
-        → deterministic confidence
+frontend (React) ──REST──► API (FastAPI) ──SQL──► PostgreSQL + Redis
+                                              ▲
+                               ETL pipeline ──┘  (Kaggle / TMDB / synthetic)
 ```
 
-- The model returns `{sql, assumptions[], chart_type}`; anything else is rejected.
-- Every query must be a single SELECT over allow-listed tables/columns with
-  allow-listed functions, a bounded LIMIT, and a depth cap.
-- The summary prompt sees only the result rows.
-- Confidence is computed server-side from query shape and result size.
+Full design, API surface, database structure, directory tree and technical
+decisions: [`docs/architecture.md`](docs/architecture.md).
 
-Details: [`docs/ai-analytics.md`](docs/ai-analytics.md).
+**Deployment:** frontend on Vercel, API on FastAPI Cloud, Postgres on Neon,
+Redis on Upstash. All of it runs on free tiers -- cold starts are possible, and
+the Upstash database is deleted after 14 days of inactivity (it happened once;
+recreate or restore it and update `REDIS_URL`).
 
-## 7. Installation and Usage
+## 6. Data Pipeline
+
+Sources: the Kaggle Movies Dataset (bulk), the TMDB API (incremental sync), and
+a deterministic synthetic generator for offline work. Data is cleaned,
+deduplicated and loaded transactionally, then 8 analytical views are built and
+refreshed concurrently.
+
+Schema tables, sync mechanics, data-quality rules and the views:
+[`docs/data-pipeline.md`](docs/data-pipeline.md).
+
+## 7. AI Analytics
+
+The rule: **the LLM never answers the question -- the database does.** The model
+translates English to SQL and summarizes the rows it receives; everything
+around it is deterministic (semantic layer, metadata retrieval, strict JSON,
+sqlglot guardrails, read-only execution, server-computed confidence).
+
+Workflow, security controls and guardrails:
+[`docs/ai-analytics.md`](docs/ai-analytics.md).
+
+## 8. Installation and Usage
 
 **Prerequisites:** Python ≥ 3.11, Node ≥ 18, Docker (Postgres + Redis), GNU Make.
 
 ```bash
 # Backend
-make setup                # .venv + deps (copies .env.example → .env if missing)
+make setup                # .venv + deps (.env created from .env.example)
 make db-up                # Postgres + Redis via Docker
 make load-data-synthetic  # offline data + materialized views
-make api                  # http://localhost:8000 (docs at /docs)
+make api                  # http://localhost:8000  (docs at /docs)
 
 # Frontend
 cd frontend
@@ -137,57 +153,50 @@ npm install
 npm run dev               # http://localhost:5173
 ```
 
-**Configuration** lives in `.env` (see `.env.example`, every knob documented).
+Configuration lives in `.env` (every knob is documented in `.env.example`).
 Key ones: `DATABASE_URL`, `REDIS_URL`, `OPENAI_API_KEY` (+ `OPENAI_BASE_URL`,
 `OPENAI_MODEL` -- e.g. Groq's `gpt-oss-120b`), `TMDB_API_KEY`, `GCP_PROJECT`.
 The analytics dashboard runs without an LLM key; Ask does not.
 
-**Real data:** drop the Kaggle CSVs in `data/raw/` (or set Kaggle credentials)
+**Real data:** put the Kaggle CSVs in `data/raw/` (or set Kaggle credentials)
 and run `make load-data`; then `make sync` for incremental TMDB updates.
+**Everything CI runs:** `make check`.
 
-**Tests:** `make check` runs everything CI runs (lint, backend tests, frontend
-tests and build).
+## 9. Verification and Benchmarks
 
-## 8. Verification and Benchmarks
+What was measured, where, and under what conditions:
 
-| Suite | Result |
-|---|---|
-| Backend unit tests | 122 passed |
-| Backend integration tests (real Postgres) | 33 passed |
-| Frontend tests (15 files) | 64 passed |
+| Measurement | Value | Conditions |
+|---|---|---|
+| Backend unit tests | 122 passed | `pytest`, no database needed |
+| Backend integration tests | 33 passed | against `postgres:16`, real loader + views + HTTP API |
+| Frontend tests | 64 passed (15 files) | Vitest / jsdom |
+| Analytical view scan | 1-192 ms per view | 55,997 titles, 1.8M credits; `EXPLAIN ANALYZE` on Neon; the range is the 8 views, e.g. seasonality 1.3 ms vs director trajectory 191.6 ms |
+| API response (cold) | ~0.6-1.5 s | FastAPI Cloud, includes cold start; sub-second when cached |
+
+A passing test count is not a benchmark by itself: the integration suite
+exercises the loader, the materialized-view SQL and the HTTP layer against a
+real database, not mocks.
 
 Data validation: 0 orphan rows, 0 out-of-range ratings, market shares sum to
-100 per year, and every materialized-view aggregate re-checked against the base
-tables. Query performance: all 8 views scan in 1-192 ms on the production
-database; the API answers in ~1 s cold.
+100 per year, and every view aggregate was re-checked against the base tables
+independently.
 
-Reproduce with `make test`, `IT_DATABASE_URL=… pytest`,
-`make frontend-test` and `python -m insights_etl explain`. Methodology and
-numbers: [`docs/evaluation-and-benchmarks.md`](docs/evaluation-and-benchmarks.md).
+Reproduce: `make test`, `IT_DATABASE_URL=… pytest`, `make frontend-test`,
+`python -m insights_etl explain`. Full methodology:
+[`docs/evaluation-and-benchmarks.md`](docs/evaluation-and-benchmarks.md).
 
-## 9. Limitations
+## 10. Limitations
 
-**Data**
-- Budget and revenue are sparse and self-reported: only ~20% of titles report
-  revenue, so ROI figures rest on a subset.
-- ~4.4% of titles have no genre tag; 86 have no release year.
-- No franchise/collection data -- studio size is used as an honest proxy.
-
-**Analytics**
-- "Market share" means share of genre tags, not revenue share.
-- Means are outlier-driven; medians are shown alongside where it matters.
-- Materialized views are snapshots: they are only as fresh as the last refresh.
-
-**AI**
-- Ask requires an external LLM key and adds latency/cost.
-- Only pgvector + fastembed retrieval is supported; English questions.
-- The model can still write semantically wrong SQL -- the guardrails constrain
-  what it can touch, not what it means.
-
-**Operations**
-- Free-tier infrastructure: the Upstash database is deleted after 14 days of
-  inactivity (it happened once -- restore or recreate), and Neon may cold-start.
-- The API is public and read-only with no accounts; Ask is IP rate limited.
+- **Data:** revenue/budget are sparse and self-reported (~20% of titles report
+  revenue); 4.4% of titles have no genre; no franchise/collection data.
+- **Analytics:** "genre mix" is share of genre tags, not revenue share; means
+  are outlier-driven, so medians are shown alongside them; views are snapshots
+  refreshed on a schedule.
+- **AI:** requires an external LLM key; the model can still write semantically
+  wrong SQL -- the guardrails constrain what it can touch, not what it means.
+- **Operations:** free-tier infrastructure (cold starts, Upstash inactivity
+  deletion); the API is public and read-only, with Ask limited per IP.
 
 ---
 

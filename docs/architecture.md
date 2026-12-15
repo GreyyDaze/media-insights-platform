@@ -45,6 +45,25 @@ query the data in plain English.
 Locally the same services run in Docker (Postgres + Redis), with the API on
 uvicorn and the dashboard on Vite.
 
+## Repository layout
+
+```
+media-insights-platform/
+├── pipeline/            # Python ETL + analytics package (insights_etl)
+├── backend/             # FastAPI service (insights_api) + Dockerfile
+│   └── insights_api/
+│       └── services/nl2sql/   # semantic layer, RAG, generation, guardrails
+├── frontend/            # React + TypeScript dashboard (Vite)
+├── sql/
+│   ├── ddl/             # Postgres base schema
+│   └── mv/              # 8 analytical materialized views
+├── docs/                # architecture, data pipeline, AI analytics, evaluation
+│                        # (docs/internal/ = local-only planning notes)
+├── tests/               # pytest suite
+├── docker-compose.yml   # local dev: Postgres + Redis + API
+└── Makefile             # local dev tasks
+```
+
 ## Components
 
 | Component | Location | Responsibility |
