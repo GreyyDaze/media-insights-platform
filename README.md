@@ -1,9 +1,9 @@
 # 🎬 Media Insights Platform
 
 An analytical dashboard that helps entertainment teams decide **which genres,
-budgets and release months actually return money** -- with an AI copilot that
-answers questions in plain English, backed by the database rather than the
-model.
+budget ranges and release months show stronger reported returns** -- with an AI
+copilot that answers questions in plain English, backed by the database rather
+than the model.
 
 [Live app](https://media-insights-platform.vercel.app) ·
 [API docs](https://media-insights-platform-backend.fastapicloud.dev/docs) ·
@@ -15,9 +15,9 @@ model.
 
 Streaming and studio teams sit on huge catalogues but still argue from
 anecdotes: *"horror is hot"*, *"big budgets always win"*. This platform turns the
-catalogue into evidence: which genres return capital, whether spending more
-buys a better return, which months produce the best returns, and which titles
-are credible.
+catalogue into evidence: which genres show stronger reported returns, whether
+spending more buys a better return, which months produce the best returns, and
+which titles are credible.
 
 **What decisions it supports**
 
@@ -26,12 +26,13 @@ are credible.
 - Whether a studio's size actually predicts performance.
 - Quick due diligence on a title, director or genre before a meeting.
 
-**Who it is for**
+**Who benefits from this project**
 
-- **Product users** -- executives, analysts, producers and development teams
-  making greenlight or investment calls.
-- **Technical reviewers** -- founders, hiring managers and engineers evaluating
-  how it is built. Start with [`docs/architecture.md`](docs/architecture.md).
+- **Industry users** -- executives, analysts, producers and development teams
+  evaluating entertainment portfolios.
+- **Technical reviewers** -- founders, hiring managers and engineers assessing
+  the architecture, data engineering and AI implementation
+  (start with [`docs/architecture.md`](docs/architecture.md)).
 
 > **Read this before interpreting any ROI number:** budget and revenue are
 > self-reported and often missing. Only ~20% of titles report revenue, so ROI
@@ -52,19 +53,19 @@ genre ROI explorer with per-genre medians and focus chips.*
 
 *Composition: genre mix per year, budget cohorts, and seasonality.*
 
-A 3-minute walkthrough of the flow:
+Try the main workflows:
 
 1. Open the app -- the KPI hero summarizes the latest five years.
-2. Pick a genre or a year range -- every panel refetches and the URL updates so
-   the view is shareable.
+2. Pick a genre or a year range -- the filter-aware panels refetch and the URL
+   updates so the view is shareable.
 3. Scroll -- the genre ROI explorer lets you pin genres and shows each one's peak.
 4. Ask a question in the **Ask** tab, e.g. *"which genres have the best roi"* --
    you get the SQL it ran, the rows, a summary and a confidence badge. Ask
    something unsafe (*"drop the titles table"*) and it is rejected cleanly.
 
-## 3. Key Features
+## 3. Features
 
-**For analysts**
+**Dashboard**
 - Headline KPIs (revenue, titles, average ROI, rating, leading genre)
 - Genre ROI over time, with median returns and peak markers
 - Budget cohorts -- does spending more buy a better return?
@@ -73,13 +74,13 @@ A 3-minute walkthrough of the flow:
 - Director career trajectories
 - Filters by genre and year, shareable via URL
 
-**For AI users**
+**Ask AI**
 - Ask in plain English; get SQL, rows, a summary and a confidence level
 - Answers are always grounded in real query results -- the model never states
   a number it did not read from the database
 - Unsafe or malformed queries are rejected before they reach the database
 
-**For engineers**
+**Platform**
 - Read-only API, parameterized and allow-listed SQL, read-only transactions
 - Redis caching and per-client rate limiting
 - ETL with a data-quality report, incremental TMDB sync, optional BigQuery
@@ -130,6 +131,33 @@ translates English to SQL and summarizes the rows it receives; everything
 around it is deterministic (semantic layer, metadata retrieval, strict JSON,
 sqlglot guardrails, read-only execution, server-computed confidence).
 
+A real captured request:
+
+> **Question:** Which genres have the highest median ROI?
+
+```sql
+SELECT genre, MAX(median_roi) AS median_roi
+FROM mv_genre_roi
+GROUP BY genre
+ORDER BY median_roi DESC
+LIMIT 10
+```
+
+| genre | median_roi |
+|---|---:|
+| Drama | 23.061 |
+| Horror | 19.000 |
+| Crime | 17.550 |
+| Action | 16.114 |
+| Thriller | 11.807 |
+
+**Confidence: Low** (multiple assumptions were needed) -- with the assumptions
+shown to the user, e.g. *"roi" = revenue divided by budget, free or unknown
+budgets left out* and *"combined across years so each genre appears once"*.
+The summary is written from these rows only: *"Drama shows the strongest
+typical return, about 23 times the budget, followed by Horror at roughly
+19 times..."*
+
 Workflow, security controls and guardrails:
 [`docs/ai-analytics.md`](docs/ai-analytics.md).
 
@@ -169,8 +197,10 @@ What was measured, where, and under what conditions:
 | Backend unit tests | 122 passed | `pytest`, no database needed |
 | Backend integration tests | 33 passed | against `postgres:16`, real loader + views + HTTP API |
 | Frontend tests | 64 passed (15 files) | Vitest / jsdom |
-| Analytical view scan | 1-192 ms per view | 55,997 titles, 1.8M credits; `EXPLAIN ANALYZE` on Neon; the range is the 8 views, e.g. seasonality 1.3 ms vs director trajectory 191.6 ms |
-| API response (cold) | ~0.6-1.5 s | FastAPI Cloud, includes cold start; sub-second when cached |
+| Database execution time | 1-192 ms per view | `EXPLAIN ANALYZE` on the production database (55,997 titles, 1.8M credits, Neon); this is per-view SQL time, e.g. seasonality 1.3 ms vs director trajectory 191.6 ms |
+| API response -- uncached | ~1.3 s | FastAPI Cloud; measured on `/api/trends/seasonal` |
+| API response -- Redis-cached | ~0.3 s | same endpoint, second request |
+| Ask round-trip | ~10 s | includes the LLM call |
 
 A passing test count is not a benchmark by itself: the integration suite
 exercises the loader, the materialized-view SQL and the HTTP layer against a
@@ -193,8 +223,7 @@ Reproduce: `make test`, `IT_DATABASE_URL=… pytest`, `make frontend-test`,
   refreshed on a schedule.
 - **AI:** requires an external LLM key; the model can still write semantically
   wrong SQL -- the guardrails constrain what it can touch, not what it means.
-- **Operations:** free-tier infrastructure (cold starts, Upstash inactivity
-  deletion); the API is public and read-only, with Ask limited per IP.
+- **Operations:** the API is public and read-only, with Ask rate-limited per IP.
 
 ---
 
