@@ -110,10 +110,8 @@ frontend (React) ──REST──► API (FastAPI) ──SQL──► PostgreSQL
 Full design, API surface, database structure, directory tree and technical
 decisions: [`docs/architecture.md`](docs/architecture.md).
 
-**Deployment:** frontend on Vercel, API on FastAPI Cloud, Postgres on Neon,
-Redis on Upstash. All of it runs on free tiers -- cold starts are possible, and
-the Upstash database is deleted after 14 days of inactivity (it happened once;
-recreate or restore it and update `REDIS_URL`).
+**Deployment:** Frontend hosted on Vercel, API on FastAPI Cloud, PostgreSQL on
+Neon, and Redis on Upstash. Cold starts may occur.
 
 ## 6. Data Pipeline
 
