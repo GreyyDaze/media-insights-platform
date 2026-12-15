@@ -28,12 +28,6 @@ Every number can be examined: the SQL is in the repo, the test suite re-checks t
 - Whether a studio's size actually predicts performance.
 - Quick due diligence on a title, director or genre before a meeting.
 
-> **Read this before interpreting any ROI number:** budget and revenue are
-> self-reported and often missing. Only ~20% of titles report revenue, so ROI
-> means *"return among titles that report both figures"*, not a return for the
-> whole catalogue. Ratings are TMDB audience scores. The dashboard shows these
-> caveats next to the numbers.
-
 ## 2. Demo
 
 The live app: **[media-insights-platform.vercel.app](https://media-insights-platform.vercel.app)**
@@ -114,6 +108,11 @@ Sources: the Kaggle Movies Dataset (bulk), the TMDB API (incremental sync), and
 a deterministic synthetic generator for offline work. Data is cleaned,
 deduplicated and loaded transactionally, then 8 analytical views are built and
 refreshed concurrently.
+
+Budget and revenue are self-reported and sparse (~20% of titles report
+revenue), so ROI aggregates cover only titles that report both figures; ratings
+are TMDB audience scores. The dashboard repeats these caveats next to the
+numbers.
 
 Schema tables, sync mechanics, data-quality rules and the views:
 [`docs/data-pipeline.md`](docs/data-pipeline.md).
@@ -226,8 +225,6 @@ Reproduce: `make test`, `IT_DATABASE_URL=… pytest`, `make frontend-test`,
 - **AI accuracy:** Generated SQL can misinterpret a question even when it passes
   validation. Guardrails restrict query access and execution, but do not
   guarantee correct interpretation. An external LLM API key is required.
-- **Availability:** Cold starts may occur. The API is publicly accessible and
-  read-only, with rate limiting on AI queries.
 
 ---
 

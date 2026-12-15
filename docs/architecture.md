@@ -103,6 +103,10 @@ confidence badge.
 | `POST /api/ask` | Natural-language question → SQL → rows → summary |
 | `GET /api/health` | Liveness of DB and cache |
 
+The API is **publicly accessible and read-only** (no endpoint modifies data);
+`/api/ask` is **rate-limited per client IP** because it calls an LLM and can
+scan the BigQuery warehouse.
+
 ## Database structure
 
 Serving layer (Postgres):
