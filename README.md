@@ -216,14 +216,46 @@ Reproduce: `make test`, `IT_DATABASE_URL=… pytest`, `make frontend-test`,
 
 ## 10. Limitations
 
-- **Data:** revenue/budget are sparse and self-reported (~20% of titles report
-  revenue); 4.4% of titles have no genre; no franchise/collection data.
-- **Analytics:** "genre mix" is share of genre tags, not revenue share; means
-  are outlier-driven, so medians are shown alongside them; views are snapshots
-  refreshed on a schedule.
-- **AI:** requires an external LLM key; the model can still write semantically
-  wrong SQL -- the guardrails constrain what it can touch, not what it means.
-- **Operations:** the API is public and read-only, with Ask rate-limited per IP.
+What the product cannot do, where its behaviour is constrained, and which
+conclusions its numbers do not support. Deployment details live in
+[Architecture](#5-architecture).
+
+**Data coverage**
+- Revenue and budget are self-reported and sparse: only ~20% of titles report
+  revenue, so ROI is a return among titles with both figures -- not a
+  catalogue-wide return.
+- 4.4% of titles have no genre tag and 86 have no release year, so they never
+  appear in genre or year views.
+- There is no franchise/collection data; studio size is used as a proxy.
+
+**Analytics scope**
+- "Genre mix" is each genre's share of the year's genre tags, not revenue
+  share (a title can carry several genres).
+- Means are outlier-driven -- one micro-budget hit can dominate a month or a
+  cohort -- so medians are shown next to them; do not read a mean as a typical
+  return.
+- Studio-size segments compare production companies by catalogue size; they do
+  not measure franchises.
+- Ratings are TMDB audience scores, not editorial or box-office quality.
+
+**Data freshness**
+- Analytical views are snapshots: they update when the pipeline runs
+  (scheduled TMDB sync + view refresh), not in real time. A newly released or
+  edited title may be missing until the next refresh.
+
+**AI accuracy**
+- The AI can misread a question and produce SQL that runs but answers
+  something else. The guardrails constrain what a query can *touch*
+  (SELECT-only, allow-listed tables/columns/functions, bounded LIMIT,
+  read-only transaction) -- not whether it means the right thing.
+- The summary only restates returned rows, but choosing the query is the
+  model's job. Confidence is a deterministic heuristic over query shape and
+  result size, not a guarantee.
+- Ask requires an external LLM API key; without one, only the dashboard works.
+
+**Access**
+- The API is read-only (no data modification through it), and Ask is
+  rate-limited per client IP.
 
 ---
 
