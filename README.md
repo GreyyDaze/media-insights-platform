@@ -19,20 +19,14 @@ catalogue into evidence: which genres show stronger reported returns, whether
 spending more buys a better return, which months produce the best returns, and
 which titles are credible.
 
+Every number can be examined: the SQL is in the repo, the test suite re-checks the views against the base tables, and the AI shows the SQL it ran and the assumptions it made.
+
 **What decisions it supports**
 
 - Where to put the next production budget (genre + budget band).
 - When to release (seasonality of return).
 - Whether a studio's size actually predicts performance.
 - Quick due diligence on a title, director or genre before a meeting.
-
-**Who benefits from this project**
-
-- **Industry users** -- executives, analysts, producers and development teams
-  evaluating entertainment portfolios.
-- **Technical reviewers** -- founders, hiring managers and engineers assessing
-  the architecture, data engineering and AI implementation
-  (start with [`docs/architecture.md`](docs/architecture.md)).
 
 > **Read this before interpreting any ROI number:** budget and revenue are
 > self-reported and often missing. Only ~20% of titles report revenue, so ROI
@@ -65,7 +59,7 @@ Try the main workflows:
 
 ## 3. Features
 
-**Dashboard**
+**Analytics dashboard**
 - Headline KPIs (revenue, titles, average ROI, rating, leading genre)
 - Genre ROI over time, with median returns and peak markers
 - Budget cohorts -- does spending more buy a better return?
@@ -74,13 +68,13 @@ Try the main workflows:
 - Director career trajectories
 - Filters by genre and year, shareable via URL
 
-**Ask AI**
+**Natural-language analytics**
 - Ask in plain English; get SQL, rows, a summary and a confidence level
-- Answers are always grounded in real query results -- the model never states
-  a number it did not read from the database
+- AI-generated summaries are based on database query results. SQL validation
+  and read-only execution restrict what queries can access and execute
 - Unsafe or malformed queries are rejected before they reach the database
 
-**Platform**
+**Data and API**
 - Read-only API, parameterized and allow-listed SQL, read-only transactions
 - Redis caching and per-client rate limiting
 - ETL with a data-quality report, incremental TMDB sync, optional BigQuery
@@ -133,30 +127,30 @@ sqlglot guardrails, read-only execution, server-computed confidence).
 
 A real captured request:
 
-> **Question:** Which genres have the highest median ROI?
+> **Question:** Which release month has the highest median ROI?
 
 ```sql
-SELECT genre, MAX(median_roi) AS median_roi
-FROM mv_genre_roi
-GROUP BY genre
-ORDER BY median_roi DESC
-LIMIT 10
+SELECT month, median_roi
+FROM mv_seasonal
+ORDER BY median_roi DESC NULLS LAST
+LIMIT 1
 ```
 
-| genre | median_roi |
-|---|---:|
-| Drama | 23.061 |
-| Horror | 19.000 |
-| Crime | 17.550 |
-| Action | 16.114 |
-| Thriller | 11.807 |
+| month | median_roi |
+|---:|---:|
+| 6 (June) | 2.362 |
 
-**Confidence: Low** (multiple assumptions were needed) -- with the assumptions
-shown to the user, e.g. *"roi" = revenue divided by budget, free or unknown
-budgets left out* and *"combined across years so each genre appears once"*.
-The summary is written from these rows only: *"Drama shows the strongest
-typical return, about 23 times the budget, followed by Horror at roughly
-19 times..."*
+**Confidence: Low** (several assumptions were needed), with the assumptions
+shown to the user -- e.g. *"roi" = revenue divided by budget, free or unknown
+budgets left out* and *"release month" = the month column of the seasonal
+aggregation*. The summary is written from this row only: *"The data shows that
+releases in month 6 (June) have the highest typical return, about 2.36 times
+the budget."*
+
+Note that the confidence badge is honest: this is a single-row answer built on
+an aggregation with many assumptions, so it is marked Low even though the SQL
+is correct. A wrong interpretation would be visible in the returned SQL and
+assumptions before you trust the summary.
 
 Workflow, security controls and guardrails:
 [`docs/ai-analytics.md`](docs/ai-analytics.md).
@@ -198,9 +192,13 @@ What was measured, where, and under what conditions:
 | Backend integration tests | 33 passed | against `postgres:16`, real loader + views + HTTP API |
 | Frontend tests | 64 passed (15 files) | Vitest / jsdom |
 | Database execution time | 1-192 ms per view | `EXPLAIN ANALYZE` on the production database (55,997 titles, 1.8M credits, Neon); this is per-view SQL time, e.g. seasonality 1.3 ms vs director trajectory 191.6 ms |
-| API response -- uncached | ~1.3 s | FastAPI Cloud; measured on `/api/trends/seasonal` |
-| API response -- Redis-cached | ~0.3 s | same endpoint, second request |
-| Ask round-trip | ~10 s | includes the LLM call |
+| API response -- uncached | 1.34 s | FastAPI Cloud, single request to `/api/trends/seasonal` |
+| API response -- Redis-cached | 0.30 s | two repeats of the identical request (0.302 s, 0.299 s) |
+| Ask round-trip | 2.2 s warm; 10.3 s first call | includes the LLM call (Groq, `openai/gpt-oss-120b`); varies with provider latency |
+
+These are **single observations, not statistically repeated benchmarks** --
+enough to show the order of magnitude and the cache effect, not to promise a
+performance SLA.
 
 A passing test count is not a benchmark by itself: the integration suite
 exercises the loader, the materialized-view SQL and the HTTP layer against a
@@ -216,46 +214,20 @@ Reproduce: `make test`, `IT_DATABASE_URL=… pytest`, `make frontend-test`,
 
 ## 10. Limitations
 
-What the product cannot do, where its behaviour is constrained, and which
-conclusions its numbers do not support. Deployment details live in
-[Architecture](#5-architecture).
-
-**Data coverage**
-- Revenue and budget are self-reported and sparse: only ~20% of titles report
-  revenue, so ROI is a return among titles with both figures -- not a
-  catalogue-wide return.
-- 4.4% of titles have no genre tag and 86 have no release year, so they never
-  appear in genre or year views.
-- There is no franchise/collection data; studio size is used as a proxy.
-
-**Analytics scope**
-- "Genre mix" is each genre's share of the year's genre tags, not revenue
-  share (a title can carry several genres).
-- Means are outlier-driven -- one micro-budget hit can dominate a month or a
-  cohort -- so medians are shown next to them; do not read a mean as a typical
-  return.
-- Studio-size segments compare production companies by catalogue size; they do
-  not measure franchises.
-- Ratings are TMDB audience scores, not editorial or box-office quality.
-
-**Data freshness**
-- Analytical views are snapshots: they update when the pipeline runs
-  (scheduled TMDB sync + view refresh), not in real time. A newly released or
-  edited title may be missing until the next refresh.
-
-**AI accuracy**
-- The AI can misread a question and produce SQL that runs but answers
-  something else. The guardrails constrain what a query can *touch*
-  (SELECT-only, allow-listed tables/columns/functions, bounded LIMIT,
-  read-only transaction) -- not whether it means the right thing.
-- The summary only restates returned rows, but choosing the query is the
-  model's job. Confidence is a deterministic heuristic over query shape and
-  result size, not a guarantee.
-- Ask requires an external LLM API key; without one, only the dashboard works.
-
-**Access**
-- The API is read-only (no data modification through it), and Ask is
-  rate-limited per client IP.
+- **Data coverage:** Budget and revenue figures are incomplete and
+  self-reported. Only ~20% of titles report revenue, and 4.4% have no genre
+  information.
+- **Analytics:** ROI reflects titles with reported budget and revenue, not the
+  entire catalogue. Genre mix represents the share of genre tags, not revenue
+  share. Extreme outliers can affect averages, so median values are also
+  provided.
+- **Data freshness:** Analytical views are refreshed on a schedule and do not
+  reflect every source change immediately.
+- **AI accuracy:** Generated SQL can misinterpret a question even when it passes
+  validation. Guardrails restrict query access and execution, but do not
+  guarantee correct interpretation. An external LLM API key is required.
+- **Availability:** Cold starts may occur. The API is publicly accessible and
+  read-only, with rate limiting on AI queries.
 
 ---
 

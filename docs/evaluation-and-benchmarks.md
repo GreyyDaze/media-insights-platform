@@ -56,10 +56,29 @@ Measured against the production serving database (Neon) with
 | `mv_director_trajectory` | 60,593 | 2.60s | 191.6 ms |
 | `mv_budget_cohorts` | 4 | 0.92s | 1.2 ms |
 
-API latency: ~0.6-1.5 s cold through FastAPI Cloud (includes cold start),
-sub-second on the cached path. All views are refreshed with
-`REFRESH MATERIALIZED VIEW CONCURRENTLY` in the monthly workflow, so refreshes
-do not block readers.
+API latency: 1.34 s uncached and 0.30 s cached (see the measurement table
+below). All views are refreshed with `REFRESH MATERIALIZED VIEW CONCURRENTLY`
+in the monthly workflow, so refreshes do not block readers.
+
+## Measurement details (reproducibility)
+
+Every performance number is a **single observation**, not a statistically
+repeated benchmark. What was actually run:
+
+| Number | Requests | Repeated? | Warm/cold | Conditions |
+|---|---|---|---|---|
+| DB execution time, 1-192 ms per view | 1 `EXPLAIN ANALYZE SELECT *` per view | no | warm (views pre-built) | Production database, Neon, PostgreSQL; total execution time of each view's SQL |
+| API uncached, 1.34 s | 1 | no | first request after a deploy -- may include a cold start | `GET /api/trends/seasonal`, no query parameters |
+| API cached, 0.30 s | 2 | yes (0.302 s, 0.299 s) | warm | identical URL and parameters as the uncached request |
+| Ask round-trip, 10.3 s first / 2.2 s warm | 3 | no | first = cold, next two warm | Groq via the OpenAI-compatible API, model `openai/gpt-oss-120b` |
+
+Caveats:
+- Requests went over the public internet from a laptop to FastAPI Cloud, one
+  at a time (no concurrency, no load testing).
+- Single measurements show the order of magnitude and the cache effect; they
+  do not establish p95/p99 latency.
+- Uncached and cached requests used exactly the same endpoint and parameters,
+  so the difference is attributable to the Redis cache.
 
 ## Benchmark methodology
 
