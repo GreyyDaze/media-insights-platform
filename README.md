@@ -165,7 +165,7 @@ Reproduce with `make test`, `IT_DATABASE_URL=… pytest`,
 `make frontend-test` and `python -m insights_etl explain`. Methodology and
 numbers: [`docs/evaluation-and-benchmarks.md`](docs/evaluation-and-benchmarks.md).
 
-## 9. Limitations and Roadmap
+## 9. Limitations
 
 **Data**
 - Budget and revenue are sparse and self-reported: only ~20% of titles report
@@ -188,17 +188,6 @@ numbers: [`docs/evaluation-and-benchmarks.md`](docs/evaluation-and-benchmarks.md
 - Free-tier infrastructure: the Upstash database is deleted after 14 days of
   inactivity (it happened once -- restore or recreate), and Neon may cold-start.
 - The API is public and read-only with no accounts; Ask is IP rate limited.
-
-**Roadmap**
-- Tests for the sync/upsert path; type checking for Python; pinned dependency
-  lock; route-level code splitting; shared chart tooltip/theme tokens; an
-  "Other genres" revenue-share chart.
-
-## 10. License
-
-No license file is included yet, so all rights are reserved by default. If you
-intend to reuse this code, add a license (e.g. MIT) first -- open an issue or
-contact the author to discuss.
 
 ---
 
