@@ -1,90 +1,65 @@
 # Architecture
 
-System design, components, API surface, database structure and the technical
-decisions behind them.
+> **In one paragraph.** Media Insights Platform is a read-only analytical
+> dashboard over a movie/TV catalogue. Data is ingested and cleaned by a
+> pipeline, the analytics are precomputed in PostgreSQL, a FastAPI service
+> exposes them (plus an AI question-answering feature), and a React dashboard
+> presents them. This document explains the components, how a request travels
+> through them, and the decisions behind them. Low-level details are in the
+> technical reference at the end.
 
-## Purpose
+## What the product helps someone do
 
-Media Insights Platform is a read-only analytical dashboard over a movie/TV
-catalogue, built to support entertainment-industry portfolio decisions: which
-genres return capital, whether bigger budgets buy better returns, when to
-release, and which titles are credible. An AI copilot ("Ask") lets analysts
-query the data in plain English.
+Entertainment teams use it to answer portfolio questions with evidence instead
+of anecdotes:
 
-## System diagram (production)
+- Which genres show stronger reported returns?
+- Does spending more on a title buy a better return?
+- Which release months look strongest?
+- Which titles are credible, and how did a director's ratings evolve?
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                 FRONTEND (Vercel)  React + TypeScript + Vite     │
-│  filter sidebar · KPI cards · charts · top-titles table · Ask AI  │
-└──────────────────────────────┬───────────────────────────────────┘
-                               │ REST (JSON), TanStack Query
-┌──────────────────────────────▼───────────────────────────────────┐
-│                BACKEND (FastAPI, FastAPI Cloud)                  │
-│  /api/overview   /api/trends/*   /api/top-items/*                 │
-│  /api/drill-down/*   /api/ask   /api/health   /api/coverage       │
-│                                                                  │
-│   ┌───────────┐   ┌───────────────────────────────┐              │
-│   │  Redis    │   │  AI module (NL → SQL)         │              │
-│   │  (cache,  │   │  semantic layer · RAG         │              │
-│   │  rate     │   │  strict JSON · sqlglot guard  │              │
-│   │  limit)   │   │  read-only execution          │              │
-│   └───────────┘   └───────────────────────────────┘              │
-└──────────────────────────────┬───────────────────────────────────┘
-                               │ SQL (parameterized, read-only)
-┌──────────────────────────────▼───────────────────────────────────┐
-│            PostgreSQL (Neon)  ·  BigQuery mirror (optional)      │
-│   base tables + 8 analytical materialized views                  │
-└──────────────────────────────▲───────────────────────────────────┘
-                               │ ETL: extract → transform → load
-┌──────────────────────────────┴───────────────────────────────────┐
-│        pipeline/ (insights_etl)  ·  Kaggle bulk seed + TMDB sync │
-└──────────────────────────────────────────────────────────────────┘
-```
+The numbers are aggregates over public catalogue data. Budget and revenue are
+self-reported and sparse, so ROI is a return *among titles that report both* --
+not a market-wide return (see [Limitations](../README.md#10-limitations)).
 
-Locally the same services run in Docker (Postgres + Redis), with the API on
-uvicorn and the dashboard on Vite.
+## System components
 
-## Repository layout
-
-```
-media-insights-platform/
-├── pipeline/            # Python ETL + analytics package (insights_etl)
-├── backend/             # FastAPI service (insights_api) + Dockerfile
-│   └── insights_api/
-│       └── services/nl2sql/   # semantic layer, RAG, generation, guardrails
-├── frontend/            # React + TypeScript dashboard (Vite)
-├── sql/
-│   ├── ddl/             # Postgres base schema
-│   └── mv/              # 8 analytical materialized views
-├── docs/                # architecture, data pipeline, AI analytics, evaluation
-│                        # (docs/internal/ = local-only planning notes)
-├── tests/               # pytest suite
-├── docker-compose.yml   # local dev: Postgres + Redis + API
-└── Makefile             # local dev tasks
-```
-
-## Components
-
-| Component | Location | Responsibility |
+| Component | What it does | Where it lives |
 |---|---|---|
-| ETL package | `pipeline/insights_etl/` | Extract (CSV/Kaggle/TMDB/synthetic), normalize, load to Postgres and/or BigQuery, build and refresh views |
-| SQL layer | `sql/ddl/`, `sql/mv/` | Base schema and the 8 analytical materialized views |
-| API service | `backend/insights_api/` | Read-only analytics endpoints, caching, rate limiting, the Ask pipeline |
-| NL→SQL module | `backend/insights_api/services/nl2sql/` | Semantic layer, retrieval, generation, validation, confidence |
-| Dashboard | `frontend/src/` | Filters, KPI hero, charts, titles table, Ask panel |
-| Cache / limiter | Redis (Upstash) | Response cache and the Ask rate limiter |
-| Warehouse | BigQuery (optional) | Full-grain raw data + dimensions for deep questions |
+| ETL pipeline | Reads catalogue data (CSV, Kaggle, TMDB API or synthetic), cleans it, loads PostgreSQL and optionally BigQuery | `pipeline/insights_etl/` |
+| Analytical SQL layer | 8 materialized views that precompute the dashboard's metrics | `sql/mv/` |
+| API service | Serves the views, the overview KPIs and the Ask assistant; caches and rate-limits | `backend/insights_api/` |
+| NL→SQL assistant | Turns a question into guarded SQL, runs it read-only, summarizes the rows | `backend/insights_api/services/nl2sql/` |
+| Dashboard | Filters, KPI hero, charts, titles table, Ask panel | `frontend/src/` |
+| Cache / limiter | Redis for response caching and Ask rate limiting | Upstash (prod) |
+| Warehouse (optional) | Full-grain raw data and dimensions | BigQuery |
 
-## Request flows
+## How a request travels
 
-**Dashboard read:** filter change → React state/URL → TanStack Query key →
-`GET /api/...` → cache lookup → `query_view()` (parameterized, whitelisted) →
-materialized view → JSON `{columns, rows, row_count}` → chart/table.
+**Dashboard read**
 
-**Ask:** question → semantic layer → RAG over metadata → LLM (strict JSON) →
-sqlglot validator → read-only execution → grounded summary → deterministic
-confidence badge.
+1. The user changes a genre or year filter.
+2. The filter state is written to the URL; TanStack Query derives a query key.
+3. The frontend calls an `/api/...` endpoint.
+4. FastAPI validates the parameters (typed, bounded).
+5. `query_view()` binds the values as SQL parameters and whitelists the
+   identifiers (table, columns, sort).
+6. PostgreSQL returns rows from a materialized view.
+7. The response is cached in Redis and rendered as a chart or table.
+
+**Ask (AI)**
+
+1. The user types a question.
+2. The semantic layer resolves business terms; retrieval selects relevant
+   metadata (schema, glossary, examples).
+3. The LLM returns strict JSON: `{sql, assumptions[], chart_type}`.
+4. The sqlglot validator enforces SELECT-only, allow-listed tables, columns and
+   functions, a bounded LIMIT and a depth cap.
+5. The query runs in a read-only transaction with a timeout.
+6. A second LLM call summarizes only the returned rows.
+7. Confidence is computed server-side from the query shape and result size.
+
+More detail: [`ai-analytics.md`](./ai-analytics.md).
 
 ## API surface
 
@@ -104,41 +79,69 @@ confidence badge.
 | `GET /api/health` | Liveness of DB and cache |
 
 The API is **publicly accessible and read-only** (no endpoint modifies data);
-`/api/ask` is **rate-limited per client IP** because it calls an LLM and can
-scan the BigQuery warehouse.
+`/api/ask` is **rate-limited per client IP** because it calls an LLM.
 
 ## Database structure
 
-Serving layer (Postgres):
+The serving layer keeps a small normalized model:
 
 - **Dimensions:** `titles`, `genres`, `credits`
-- **Junction:** `title_genres` (PK `title_id, genre_id`)
+- **Junction:** `title_genres`
 - **Bookkeeping:** `sync_state` (incremental sync cursor)
 - **Analytical views:** `mv_genre_roi`, `mv_revenue_growth`, `mv_top_titles`,
   `mv_market_share`, `mv_studio_segments`, `mv_seasonal`,
   `mv_director_trajectory`, `mv_budget_cohorts`
 
-`ratings_daily` (full-grain rating history) lives in BigQuery, not the serving
-layer. Details: `docs/data-pipeline.md`; schema: `sql/ddl/postgres_schema.sql`.
+Full-grain rating history (`ratings_daily`) lives in BigQuery, not the serving
+layer. Column details: [`data-pipeline.md`](./data-pipeline.md).
 
-## Technical decisions
+## Major design decisions
 
-- **Precompute analytics in materialized views** rather than aggregating on
-  every request: the dashboard needs interactive latency over millions of rows.
-- **The LLM never states numbers.** It translates (English → SQL) and presents
-  (summarizes real rows); the database is the source of truth.
-- **Untrusted model output.** Every generated query passes a sqlglot AST guard
-  (SELECT-only, allow-listed tables/columns/functions, LIMIT injected, depth
-  cap) and runs in a read-only transaction with a statement timeout.
-- **Median over mean for ROI.** The mean is dominated by micro-budget outliers
-  (one genre-year has a mean of 1,700,001× vs a median of 2.28×); both are
-  exposed where they tell different stories.
-- **Parameterized, whitelisted SQL everywhere.** `query_view()` binds values
-  and restricts identifiers to a per-view registry; the overview SQL only
-  interpolates static fragments.
-- **Redis is required at startup**, so the service fails fast instead of
-  silently degrading. Cache keys are versioned so a deployment cannot serve an
-  old payload to new code.
-- **One transaction per load.** A full reload (truncate + COPY) and an
-  incremental upsert commit atomically, so readers never see a half-loaded
-  table.
+- **Precompute analytics in materialized views.** The dashboard needs
+  interactive latency; the heavy aggregation happens at build/refresh time.
+- **The LLM never states numbers.** It translates and presents; PostgreSQL is
+  the source of truth for every figure.
+- **Treat model output as untrusted input.** AST validation plus a read-only,
+  time-bounded transaction.
+- **Median alongside mean for ROI.** One micro-budget hit can move a mean by
+  thousands of percent; the median shows the typical title.
+- **Parameterized, whitelisted SQL everywhere.** No user value is ever
+  interpolated into a query string.
+- **Fail fast on required infrastructure.** Redis is required at startup, and
+  response cache keys are versioned so a deployment cannot serve an old
+  payload to new code.
+- **Atomic loads.** A full reload and an incremental upsert each commit once,
+  so readers never see a half-loaded table.
+
+---
+
+## Technical reference
+
+### Repository layout
+
+```
+media-insights-platform/
+├── pipeline/            # Python ETL + analytics package (insights_etl)
+│   └── insights_etl/
+├── backend/             # FastAPI service (insights_api) + Dockerfile
+│   └── insights_api/
+│       └── services/nl2sql/   # semantic layer, RAG, generation, guardrails
+├── frontend/            # React + TypeScript dashboard (Vite)
+├── sql/
+│   ├── ddl/             # Postgres base schema
+│   └── mv/              # 8 analytical materialized views
+├── docs/                # architecture, data pipeline, AI analytics, evaluation
+│                        # (docs/internal/ = local-only planning notes)
+├── tests/               # pytest suite
+├── docker-compose.yml   # local dev: Postgres + Redis + API
+└── Makefile             # local dev tasks
+```
+
+### Runtime topology
+
+- Frontend: static Vite build served by Vercel (SPA rewrites).
+- API: FastAPI app (`insights_api.main:app`) on FastAPI Cloud.
+- Database: PostgreSQL on Neon.
+- Cache / limiter: Redis on Upstash.
+- Warehouse (optional): BigQuery, loaded by the ETL only when `GCP_PROJECT` is
+  set.

@@ -41,6 +41,11 @@ genre ROI explorer with per-genre medians and focus chips.*
 
 *Composition: genre mix per year, budget cohorts, and seasonality.*
 
+![Ask AI panel](docs/screenshots/ask.png)
+
+*Ask AI: a real answer with the confidence level, the chart and the assumptions
+the assistant made.*
+
 Try the main workflows:
 
 1. Open the app -- the KPI hero summarizes the latest five years.
@@ -204,9 +209,8 @@ LIMIT 1
 **Confidence: Low** (several assumptions were needed), with the assumptions
 shown to the user -- e.g. *"roi" = revenue divided by budget, free or unknown
 budgets left out* and *"release month" = the month column of the seasonal
-aggregation*. The summary is written from this row only: *"The data shows that
-releases in month 6 (June) have the highest typical return, about 2.36 times
-the budget."*
+aggregation*. The summary is written from this row only: *"June shows the
+highest typical return, about 2.36 times the budget."*
 
 Note that the confidence badge is honest: this is a single-row answer built on
 an aggregation with many assumptions, so it is marked Low even though the SQL
