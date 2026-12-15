@@ -20,6 +20,7 @@ from sqlalchemy import Engine
 
 from ..paths import sql_dir
 from .queries import VIEWS
+
 log = logging.getLogger(__name__)
 
 # pipeline/insights_etl/analytics/migrations.py -> repo root

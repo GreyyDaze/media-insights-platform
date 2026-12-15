@@ -38,19 +38,22 @@ GLOSSARY: tuple[SemanticTerm, ...] = (
         "roi",
         ("roi", "return on investment"),
         "ROI = revenue / NULLIF(budget, 0). budget or revenue of 0 means unknown (NULL).",
-        "ROI is revenue divided by what a title cost to make; free or unknown budgets are left out.",
+        "ROI is revenue divided by what a title cost to make; free or unknown "
+        "budgets are left out.",
     ),
     SemanticTerm(
         "best_roi",
         ("best roi", "highest roi", "top roi"),
         "Best ROI = highest revenue / NULLIF(budget, 0); exclude rows with budget = 0.",
-        "Best ROI means the biggest return relative to production cost; titles without a budget are left out.",
+        "Best ROI means the biggest return relative to production cost; titles without "
+        "a budget are left out.",
     ),
     SemanticTerm(
         "worst_roi",
         ("worst roi", "lowest roi", "poor roi"),
         "Worst ROI = lowest revenue / NULLIF(budget, 0); exclude rows with budget = 0.",
-        "Worst ROI means the smallest return relative to production cost; titles without a budget are left out.",
+        "Worst ROI means the smallest return relative to production cost; titles "
+        "without a budget are left out.",
     ),
     SemanticTerm(
         "blockbuster",

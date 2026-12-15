@@ -59,7 +59,9 @@ class AskResult:
 
 # Assumptions are user-facing, so database/statistics jargon the model may
 # still emit is rewritten in place (never dropped — the count feeds confidence).
-_VIEW_RE = re.compile(r"(?i)\b(?:the\s+)?pre[-\s‐‑‒–—]?aggregated\s+(?:mv_\w+|[\w\s]{1,40}?)\s+views?\b")
+_VIEW_RE = re.compile(
+    r"(?i)\b(?:the\s+)?pre[-\s‐‑‒–—]?aggregated\s+(?:mv_\w+|[\w\s]{1,40}?)\s+views?\b"
+)
 _ANY_VIEW_RE = re.compile(r"(?i)\bmv_\w+\s+views?\b")
 _DIV_ZERO_RE = re.compile(r"(?i)/\s*NULLIF\s*\(\s*\w+\s*,\s*0\s*\)")
 _ZERO_BUDGET_RE = re.compile(r"(?i)budget or revenue of 0 means unknown \(null\)")

@@ -85,7 +85,10 @@ VIEWS: tuple[ViewSpec, ...] = (
         endpoint="/api/overview/studio-segments",
         technique="CTE + self-join + conditional aggregation",
         description="Studio-size segments (multi-title company vs small) and performance.",
-        columns=("segment", "titles", "avg_rating", "total_revenue", "avg_revenue", "avg_roi", "median_roi"),
+        columns=(
+            "segment", "titles", "avg_rating", "total_revenue",
+            "avg_revenue", "avg_roi", "median_roi",
+        ),
         filter_columns=("segment",),
         order_by="segment",
     ),
