@@ -6,6 +6,7 @@ copilot that answers questions in plain English, backed by the database rather
 than the model.
 
 [Live app](https://media-insights-platform.vercel.app) ·
+[Demo video](https://jumpshare.com/share/G84LhGUHIHbdOWVBL1ZE) ·
 [API docs](https://media-insights-platform-backend.fastapicloud.dev/docs) ·
 [Source](https://github.com/GreyyDaze/media-insights-platform)
 
@@ -29,6 +30,8 @@ Every number can be examined: the SQL is in the repo, the test suite re-checks t
 - Quick due diligence on a title, director or genre before a meeting.
 
 ## 2. Demo
+
+**Walkthrough video:** [Watch the engineering demo](https://jumpshare.com/share/G84LhGUHIHbdOWVBL1ZE) — an 8-scene story covering the data problem, the engineering decisions, and the evidence behind them.
 
 The live app: **[media-insights-platform.vercel.app](https://media-insights-platform.vercel.app)**
 
