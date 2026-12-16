@@ -31,7 +31,7 @@ Every number can be examined: the SQL is in the repo, the test suite re-checks t
 
 ## 2. Demo
 
-**Walkthrough video:** [Watch the engineering demo](https://jumpshare.com/share/G84LhGUHIHbdOWVBL1ZE) — an 8-scene story covering the data problem, the engineering decisions, and the evidence behind them.
+**Walkthrough video:** [Watch the engineering demo](https://jumpshare.com/share/G84LhGUHIHbdOWVBL1ZE) — a short walkthrough of the data problem, the decisions behind the platform, and how it was tested.
 
 The live app: **[media-insights-platform.vercel.app](https://media-insights-platform.vercel.app)**
 
