@@ -2,7 +2,7 @@
 
 An analytical dashboard that helps entertainment teams decide **which genres,
 budget ranges and release months show stronger reported returns** -- with an AI
-copilot that answers questions in plain English, backed by the database rather
+assistant that answers questions in plain English, backed by the database rather
 than the model.
 
 [Live app](https://media-insights-platform.vercel.app) ·
